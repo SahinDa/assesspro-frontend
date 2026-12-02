@@ -13,20 +13,27 @@ import {
 import PlanCard from '../components/PlanCard'
 import PlanFormDialog from '../components/PlanFormDialog'
 import CheckoutDialog from '../components/CheckoutDialog'
-import { useOrganizationPlansQuery } from '../api/usePlanQueries'
+import { 
+  useOrganizationPlansQuery,
+  usePlatformPlansQuery, 
+} from '../api/usePlanQueries'
 import { 
   useCreateOrganizationPlan,
   useUpdateOrganizationPlan,
   useRemoveOrganizationPlan,
+  useCreatePlatformPlan,
+  useUpdatePlatformPlan,
+  useRemovePlatformPlan,
  } from '../api/usePlanMutations'
 import type { 
   CreateOrganizationPlanInput,
   UpdateOrganizationPlanInput,
+  CreatePlatformPlanInput,
+  UpdatePlatformPlanInput,
  } from '../types/subscription.types'
 import {
   UserRole,
   type UserRoleType,
-  MOCK_PLATFORM_PLANS,
   type PlatformPlanEntity,
   type OrganizationPlanEntity,
 } from '../utils/subscriptionValidation'
@@ -41,7 +48,6 @@ export default function PlansView({
   currentOrgId,
 }: PlansViewProps) {
   // Plan state
-  const [platformPlans, setPlatformPlans] = useState<PlatformPlanEntity[]>(MOCK_PLATFORM_PLANS)
   const {
     data: orgPlans = [],
     isLoading: isLoadingOrgPlans,
@@ -52,6 +58,18 @@ export default function PlansView({
   const createOrgPlanMutation = useCreateOrganizationPlan();
   const updateOrgPlanMutation = useUpdateOrganizationPlan();
   const removeOrgPlanMutation = useRemoveOrganizationPlan();
+
+  const {
+    data: platformPlans = [],
+    isLoading: isLoadingPlatformPlans,
+    isError: isPlatformPlansError,
+    error: platformPlansError,
+  } = usePlatformPlansQuery()
+
+  const createPlatformPlanMutation = useCreatePlatformPlan()
+  const updatePlatformPlanMutation = useUpdatePlatformPlan()
+  const removePlatformPlanMutation = useRemovePlatformPlan()
+
   // Plan creation / editing modal state
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingPlan, setEditingPlan] = useState<PlatformPlanEntity | OrganizationPlanEntity | null>(null)
@@ -86,16 +104,26 @@ export default function PlansView({
 
   const handleDeletePlan = (planId: string) => {
     if (userRole === UserRole.ADMIN) {
-      setPlatformPlans((prev) => prev.filter((p) => p.plan_id !== planId))
+      removePlatformPlanMutation.mutate(
+        {planId},
+        {
+          onSuccess: (res) => {
+            toast.success(res.data?.message || res.message || 'Platform plan removed successfully')
+          },
+          onError: (err) => {
+            toast.error(err.message || 'Failed to remove Platform plan')
+          },
+        }
+      )
     } else {
       removeOrgPlanMutation.mutate(
         { planId },
         {
           onSuccess: (res) => {
-            toast.success(res.data?.message || res.message || 'Student plan removed successfully')
+            toast.success(res.data?.message || res.message || 'Organization plan removed successfully')
           },
           onError: (err) => {
-            toast.error(err.message || 'Failed to remove student plan')
+            toast.error(err.message || 'Failed to remove organization plan')
           },
         }
       )
@@ -111,18 +139,47 @@ export default function PlansView({
   const handleSavePlan = (formData: any) => {
     if (userRole === UserRole.ADMIN) {
       if (editingPlan) {
-        setPlatformPlans((prev) =>
-          prev.map((p) => (p.plan_id === editingPlan.plan_id ? { ...p, ...formData } : p))
+        const input: UpdatePlatformPlanInput = {
+          name: formData.name,
+          description: formData.description || undefined,
+          pricing: formData.pricing,
+          currency: formData.currency,
+          features: formData.features,
+        }
+        updatePlatformPlanMutation.mutate(
+          {
+            params: { planId: editingPlan.plan_id },
+            input,
+          },
+          {
+            onSuccess: (res) => {
+              toast.success(res.message || 'Platform plan updated successfully')
+              setEditingPlan(null)
+              setIsFormOpen(false)
+            },
+            onError: (err) => {
+              toast.error(err.message || 'Failed to update platform plan')
+            },
+          }
         )
       } else {
-        const newPlan: PlatformPlanEntity = {
-          plan_id: `plat-plan-${Date.now()}`,
-          is_active: true,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          ...formData,
+        const payload: CreatePlatformPlanInput = {
+          name: formData.name,
+          description: formData.description || undefined,
+          pricing: formData.pricing,
+          currency: formData.currency,
+          features: formData.features,
         }
-        setPlatformPlans((prev) => [...prev, newPlan])
+
+        createPlatformPlanMutation.mutate(payload, {
+          onSuccess: (res) => {
+            toast.success(res.message || 'Platform plan created successfully')
+            setIsFormOpen(false)
+          },
+          onError: (err) => {
+            toast.error(err.message || 'Failed to create platform plan')
+          },
+        })
       }
     } else {
       if (editingPlan) {
