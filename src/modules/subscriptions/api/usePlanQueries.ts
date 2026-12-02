@@ -12,6 +12,8 @@ import {
     OrganizationPlanParams,
     OrganizationPlanResponse,
     UpdateOrganizationPlanInput,
+    PlatformPlanParams,
+    PlatformPlanResponse,
   } from '../types/subscription.types';
   
   // 1. Fetch all organization plans (Organization & Student)
@@ -43,3 +45,24 @@ import {
     });
   }
   
+  // 3. Fetch all platform plans (Admin & Organization)
+export function usePlatformPlansQuery() {
+  return useQuery({
+    queryKey: planKeys.platformList(),
+    queryFn: () => planService.getAllPlatformPlans(),
+    select: (res): PlatformPlanResponse[] => res.data,
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+  });
+}
+
+// 4. Fetch single platform plan by ID
+export function usePlatformPlanByIdQuery(params: PlatformPlanParams) {
+  return useQuery({
+    queryKey: planKeys.platformDetail(params.planId),
+    queryFn: () => planService.getPlatformPlanById(params),
+    select: (res): PlatformPlanResponse => res.data,
+    enabled: Boolean(params.planId),
+    staleTime: 1000 * 60 * 2,
+  });
+}
