@@ -17,13 +17,17 @@ import {
   } from '../types/subscription.types';
   
   // 1. Fetch all organization plans (Organization & Student)
-  export function useOrganizationPlansQuery(adminOrgId?: string) {
+  export function useOrganizationPlansQuery(
+    adminOrgId?: string,
+    options?: { enabled?: boolean },
+    ) {
     const { orgId } = useActiveOrgId(adminOrgId);
   
     return useQuery({
       queryKey: planKeys.organizationList(orgId),
       queryFn: () => planService.getAllOrganizationPlans({orgId}),
       select: (res): OrganizationPlanResponse[] => res.data,
+      enabled: options?.enabled ?? true,
       placeholderData: keepPreviousData,
       staleTime: 1000 * 60 * 2, // 2 minutes
     });
@@ -46,11 +50,12 @@ import {
   }
   
   // 3. Fetch all platform plans (Admin & Organization)
-export function usePlatformPlansQuery() {
+export function usePlatformPlansQuery(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: planKeys.platformList(),
     queryFn: () => planService.getAllPlatformPlans(),
     select: (res): PlatformPlanResponse[] => res.data,
+    enabled: options?.enabled ?? true,
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 2, // 2 minutes
   });

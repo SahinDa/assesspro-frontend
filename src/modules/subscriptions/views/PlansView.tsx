@@ -13,24 +13,24 @@ import {
 import PlanCard from '../components/PlanCard'
 import PlanFormDialog from '../components/PlanFormDialog'
 import CheckoutDialog from '../components/CheckoutDialog'
-import { 
+import {
   useOrganizationPlansQuery,
-  usePlatformPlansQuery, 
+  usePlatformPlansQuery,
 } from '../api/usePlanQueries'
-import { 
+import {
   useCreateOrganizationPlan,
   useUpdateOrganizationPlan,
   useRemoveOrganizationPlan,
   useCreatePlatformPlan,
   useUpdatePlatformPlan,
   useRemovePlatformPlan,
- } from '../api/usePlanMutations'
-import type { 
+} from '../api/usePlanMutations'
+import type {
   CreateOrganizationPlanInput,
   UpdateOrganizationPlanInput,
   CreatePlatformPlanInput,
   UpdatePlatformPlanInput,
- } from '../types/subscription.types'
+} from '../types/subscription.types'
 import {
   UserRole,
   type UserRoleType,
@@ -53,18 +53,24 @@ export default function PlansView({
     isLoading: isLoadingOrgPlans,
     isError: isOrgPlansError,
     error: orgPlansError,
-  } = useOrganizationPlansQuery(currentOrgId ?? undefined)
+  } = useOrganizationPlansQuery(
+    currentOrgId ?? undefined,
+    {
+      enabled: userRole !== UserRole.ADMIN,
+    })
 
-  const createOrgPlanMutation = useCreateOrganizationPlan();
-  const updateOrgPlanMutation = useUpdateOrganizationPlan();
-  const removeOrgPlanMutation = useRemoveOrganizationPlan();
+  const createOrgPlanMutation = useCreateOrganizationPlan()
+  const updateOrgPlanMutation = useUpdateOrganizationPlan()
+  const removeOrgPlanMutation = useRemoveOrganizationPlan()
 
   const {
     data: platformPlans = [],
     isLoading: isLoadingPlatformPlans,
     isError: isPlatformPlansError,
     error: platformPlansError,
-  } = usePlatformPlansQuery()
+  } = usePlatformPlansQuery({
+    enabled: userRole !== UserRole.STUDENT,
+  })
 
   const createPlatformPlanMutation = useCreatePlatformPlan()
   const updatePlatformPlanMutation = useUpdatePlatformPlan()
@@ -105,13 +111,13 @@ export default function PlansView({
   const handleDeletePlan = (planId: string) => {
     if (userRole === UserRole.ADMIN) {
       removePlatformPlanMutation.mutate(
-        {planId},
+        { planId },
         {
           onSuccess: (res) => {
             toast.success(res.data?.message || res.message || 'Platform plan removed successfully')
           },
           onError: (err) => {
-            toast.error(err.message || 'Failed to remove Platform plan')
+            toast.error(err.message || 'Failed to remove platform plan')
           },
         }
       )
@@ -120,10 +126,10 @@ export default function PlansView({
         { planId },
         {
           onSuccess: (res) => {
-            toast.success(res.data?.message || res.message || 'Organization plan removed successfully')
+            toast.success(res.data?.message || res.message || 'Student plan removed successfully')
           },
           onError: (err) => {
-            toast.error(err.message || 'Failed to remove organization plan')
+            toast.error(err.message || 'Failed to remove student plan')
           },
         }
       )
@@ -146,6 +152,7 @@ export default function PlansView({
           currency: formData.currency,
           features: formData.features,
         }
+
         updatePlatformPlanMutation.mutate(
           {
             params: { planId: editingPlan.plan_id },
@@ -215,7 +222,7 @@ export default function PlansView({
           currency: formData.currency,
           features: formData.features,
         }
-  
+
         createOrgPlanMutation.mutate(payload, {
           onSuccess: (res) => {
             toast.success(res.message || 'Student plan created successfully')
@@ -226,7 +233,6 @@ export default function PlansView({
           },
         })
       }
-
     }
   }
 
@@ -302,7 +308,7 @@ export default function PlansView({
             <div className="shrink-0 flex items-center">
               <Button
                 onClick={handleCreatePlan}
-                disabled={isPlatformLimitReached}
+                disabled={isPlatformLimitReached || createPlatformPlanMutation.isPending}
                 className="h-10 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-2 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 <Plus className="h-4 w-4" />
@@ -327,19 +333,44 @@ export default function PlansView({
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {platformPlans.map((plan) => (
-              <PlanCard
-                key={plan.plan_id}
-                plan={plan}
-                isPlatformPlan={true}
-                userRole={userRole}
-                currentOrgId={currentOrgId}
-                onEditPlan={handleEditPlan}
-                onDeletePlan={handleDeletePlan}
-              />
-            ))}
-          </div>
+          {isLoadingPlatformPlans ? (
+            <div className="flex items-center justify-center py-16 text-xs text-muted-foreground gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+              <span>Loading platform plans...</span>
+            </div>
+          ) : isPlatformPlansError ? (
+            <div className="flex items-center gap-2 p-4 bg-destructive/10 border border-destructive/20 rounded-2xl text-destructive text-xs">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{platformPlansError?.message || 'Failed to load platform plans.'}</span>
+            </div>
+          ) : platformPlans.length === 0 ? (
+            <div className="text-center py-16 border border-dashed rounded-2xl border-border/80">
+              <p className="text-sm font-semibold text-muted-foreground">
+                No platform plans created yet.
+              </p>
+              <Button
+                variant="link"
+                onClick={handleCreatePlan}
+                className="text-indigo-600 text-xs mt-1 cursor-pointer"
+              >
+                Create your first platform tier
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {platformPlans.map((plan) => (
+                <PlanCard
+                  key={plan.plan_id}
+                  plan={plan as PlatformPlanEntity}
+                  isPlatformPlan={true}
+                  userRole={userRole}
+                  currentOrgId={currentOrgId}
+                  onEditPlan={handleEditPlan}
+                  onDeletePlan={handleDeletePlan}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -373,18 +404,38 @@ export default function PlansView({
 
           {/* Org: Platform Plans to upgrade their own capacity */}
           <TabsContent value="platform_tiers" className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {platformPlans.map((plan) => (
-                <PlanCard
-                  key={plan.plan_id}
-                  plan={plan}
-                  isPlatformPlan={true}
-                  userRole={userRole}
-                  currentOrgId={currentOrgId}
-                  onSelectPlan={handleSelectPlan}
-                />
-              ))}
-            </div>
+            {isLoadingPlatformPlans ? (
+              <div className="flex items-center justify-center py-16 text-xs text-muted-foreground gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                <span>Loading institute plans...</span>
+              </div>
+            ) : isPlatformPlansError ? (
+              <div className="flex items-center gap-2 p-4 bg-destructive/10 border border-destructive/20 rounded-2xl text-destructive text-xs">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{platformPlansError?.message || 'Failed to load institute plans.'}</span>
+              </div>
+            ) : platformPlans.filter((plan) => plan.is_active).length === 0 ? (
+              <div className="text-center py-16 border border-dashed rounded-2xl border-border/80">
+                <p className="text-sm font-semibold text-muted-foreground">
+                  No institute plans available right now.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {platformPlans
+                  .filter((plan) => plan.is_active)
+                  .map((plan) => (
+                    <PlanCard
+                      key={plan.plan_id}
+                      plan={plan as PlatformPlanEntity}
+                      isPlatformPlan={true}
+                      userRole={userRole}
+                      currentOrgId={currentOrgId}
+                      onSelectPlan={handleSelectPlan}
+                    />
+                  ))}
+              </div>
+            )}
           </TabsContent>
 
           {/* Org: Student Plans created for enrolled students */}
