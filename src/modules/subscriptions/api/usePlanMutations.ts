@@ -137,7 +137,7 @@ export function useRemovePlatformPlan() {
         queryKey: planKeys.platformLists(),
       });
       queryClient.removeQueries({
-        queryKey: planKeys.platformDetail(variables.params.planId),
+        queryKey: planKeys.platformDetail(variables.planId),
       });
     },
   });
