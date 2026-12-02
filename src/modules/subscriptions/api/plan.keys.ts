@@ -9,4 +9,12 @@ export const planKeys = {
     organizationDetails: () => [...planKeys.organization(), 'detail'] as const,
     organizationDetail: (planId: string, orgId?: string) =>
       [...planKeys.organizationDetails(), planId, { orgId }] as const,
+
+   // Admin-to-Organization (Platform) Plans
+  platform: () => [...planKeys.all, 'platform'] as const,
+  platformLists: () => [...planKeys.platform(), 'list'] as const,
+  platformList: () => [...planKeys.platformLists()] as const,
+  platformDetails: () => [...planKeys.platform(), 'detail'] as const,
+  platformDetail: (planId: string) =>
+    [...planKeys.platformDetails(), planId] as const,
   };
