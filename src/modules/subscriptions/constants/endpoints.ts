@@ -19,3 +19,11 @@ export const SUBSCRIPTION_ENDPOINTS = {
   REMOVE_ORGANIZATION_PLAN: (planId: string) =>
     `/subscription/organization/${planId}`,
 } as const;
+
+
+export const PAYMENT_ENDPOINTS = {
+  // --- Payment & Order Execution ---
+  CREATE_ORDER: '/payments/create-order',
+  VERIFY_PAYMENT: '/payments/verify-payment',
+  MARK_PAYMENT_FAILED: '/payments/mark-failed',
+} as const;
