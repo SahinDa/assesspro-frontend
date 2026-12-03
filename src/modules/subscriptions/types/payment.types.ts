@@ -21,6 +21,7 @@ import {
   export interface CreateOrderInput {
     planId: string;
     billingCycle: OrganizationBillingCycle | PlatformBillingCycle | number;
+    orgId?:string,
   }
   
   export interface CreateOrderResponse {

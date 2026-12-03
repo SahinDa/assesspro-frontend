@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { paymentService } from '../services/paymentService';
 import { planKeys } from './plan.keys';
 import type { ApiResponse } from '@/types/api.types';
+import { useActiveOrgId } from '@/hooks/useActiveOrgId';
 import type {
   CreateOrderInput,
   CreateOrderResponse,
@@ -12,13 +13,18 @@ import type {
 } from '../types/payment.types';
 
 export function useCreateOrder() {
+ const { orgId } = useActiveOrgId();
+
   return useMutation<
     ApiResponse<CreateOrderResponse>,
     Error,
     CreateOrderInput
   >({
     mutationFn: (payload: CreateOrderInput) =>
-      paymentService.createOrder(payload),
+      paymentService.createOrder({
+        ...payload,
+        orgId: payload.orgId ?? orgId ?? undefined,
+      }),
   });
 }
 
