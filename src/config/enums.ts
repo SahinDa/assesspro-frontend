@@ -247,3 +247,35 @@ export enum NotificationFilterEnum {
   GLOBAL = 1,
   PERSONAL = 2,
 }
+
+export enum OrgTransactionFailureReason {
+  InsufficientFunds = 1, // User does not have enough balance
+  CardDeclined = 2, // Card rejected by bank
+  NetworkError = 3, // Payment network issues
+  InvalidAccount = 4, // Bank account or card details incorrect
+  PaymentTimeout = 5, // Transaction timed out
+  ExceedsLimit = 6, // Transaction exceeds bank/card limit
+  CurrencyMismatch = 7, // Payment currency not accepted
+  DuplicateTransaction = 8, // Same payment attempted twice
+  WalletBalanceLow = 9, // Wallet has insufficient balance
+  FraudDetected = 10, // Transaction flagged as suspicious/fraud
+  GatewayUnavailable = 11, // Payment gateway down/unavailable
+  UserCancelled = 12, // User cancelled the payment
+  Other = 99, // Any other unspecified failure
+}
+
+export enum StudentTransactionFailureReason {
+  InsufficientFunds = 1,
+  CardDeclined = 2,
+  NetworkError = 3,
+  InvalidAccount = 4,
+  PaymentTimeout = 5,
+  ExceedsLimit = 6,
+  CurrencyMismatch = 7,
+  DuplicateTransaction = 8,
+  WalletBalanceLow = 9,
+  FraudDetected = 10,
+  GatewayUnavailable = 11,
+  UserCancelled = 12,
+  Other = 99,
+}
