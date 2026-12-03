@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
+import { ENV } from '@/config/env'
 import { loadRazorpayScript } from '../utils/razorpay'
 import {
   UserRole,
@@ -19,6 +20,11 @@ import {
   type OrganizationPlanEntity,
   getBillingCycleLabel,
 } from '../utils/subscriptionValidation'
+import {
+  useCreateOrder,
+  useVerifyPayment,
+  useMarkPaymentFailed,
+} from '../api/usePaymentMutations'
 
 interface CheckoutDialogProps {
   isOpen: boolean
@@ -41,14 +47,16 @@ export default function CheckoutDialog({
   const [isCompleted, setIsCompleted] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  const createOrderMutation = useCreateOrder()
+const verifyPaymentMutation = useVerifyPayment()
+const markPaymentFailedMutation = useMarkPaymentFailed()
+
   if (!plan) return null
+
 
   const basePrice = plan.pricing[billingCycle] ?? 0
 
-  const razorpayKey =
-    (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_RAZORPAY_KEY_ID) ||
-    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_RAZORPAY_KEY_ID) ||
-    ''
+
 
   const handleExecutePayment = async () => {
     try {
@@ -61,18 +69,26 @@ export default function CheckoutDialog({
         throw new Error('Unable to load payment SDK. Please check your internet connection.')
       }
 
-      // 2. Delegate Order Creation to Payment Service
-      const orderData = await paymentService.createOrder({
+      // 2. Delegate Order Creation to Payment Mutation
+      const orderRes = await createOrderMutation.mutateAsync({
         planId: plan.plan_id,
         billingCycle: Number(billingCycle),
       })
+      const orderData = orderRes.data
+
+      const activeKey = orderData.key || ENV.RAZORPAY_KEY_ID
+      if (!activeKey) {
+        throw new Error('Razorpay Key ID is missing.')
+      }
+
+      let isPaymentHandled = false
 
       // 3. Open Razorpay Gateway Modal
       const options = {
-        key: razorpayKey,
+        key: activeKey,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
-        name: 'Mock Test Platform',
+        name: 'AssessPro',
         description: `Plan: ${plan.name} (${getBillingCycleLabel(billingCycle)})`,
         order_id: orderData.id,
         handler: async (response: {
@@ -80,9 +96,10 @@ export default function CheckoutDialog({
           razorpay_payment_id: string
           razorpay_signature: string
         }) => {
+          isPaymentHandled = true
           try {
-            // 4. Delegate Signature Verification to Payment Service
-            const verifyData = await paymentService.verifyPayment({
+            // 4. Delegate Signature Verification to Payment Mutation
+            const verifyRes = await verifyPaymentMutation.mutateAsync({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
@@ -90,17 +107,20 @@ export default function CheckoutDialog({
 
             setIsProcessing(false)
             setIsCompleted(true)
-            onPaymentSuccess(verifyData)
+            onPaymentSuccess(verifyRes.data)
           } catch (verifyError: any) {
             setIsProcessing(false)
-            setErrorMessage(verifyError.message || 'Payment verification failed.')
+            setErrorMessage(verifyError?.message || 'Payment verification failed.')
           }
         },
         modal: {
-          ondismiss: async () => {
+          ondismiss: () => {
+            if (isPaymentHandled) return
+            isPaymentHandled = true
             setIsProcessing(false)
-            // 5. Delegate Cancellation Reporting to Payment Service
-            await paymentService.markPaymentFailed({
+
+            // 5. Delegate Cancellation Reporting to Payment Mutation
+            markPaymentFailedMutation.mutate({
               gateway_order_id: orderData.id,
               error_reason: 'payment_cancelled',
             })
@@ -113,23 +133,29 @@ export default function CheckoutDialog({
 
       const rzp = new (window as any).Razorpay(options)
 
-      rzp.on('payment.failed', async (response: any) => {
+      rzp.on('payment.failed', (response: any) => {
+        if (isPaymentHandled) return
+        isPaymentHandled = true
         setIsProcessing(false)
         setErrorMessage(response.error?.description || 'Transaction declined.')
-        await paymentService.markPaymentFailed({
+
+        markPaymentFailedMutation.mutate({
           gateway_order_id: orderData.id,
-          error_reason: response.error?.code || response.error?.reason || 'payment_failed',
+          error_code: response.error?.code,
+          error_description: response.error?.description,
+          error_reason: response.error?.reason || response.error?.code || 'payment_failed',
         })
       })
 
       rzp.open()
     } catch (err: any) {
       setIsProcessing(false)
-      setErrorMessage(err.message || 'Payment initiation failed.')
+      setErrorMessage(err?.message || 'Payment initiation failed.')
     }
   }
 
   const handleClose = () => {
+    if (isProcessing) return
     setIsCompleted(false)
     setIsProcessing(false)
     setErrorMessage(null)
