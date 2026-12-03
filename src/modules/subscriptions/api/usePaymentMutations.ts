@@ -1,0 +1,53 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { paymentService } from '../services/paymentService';
+import { planKeys } from './plan.keys';
+import type { ApiResponse } from '@/types/api.types';
+import type {
+  CreateOrderInput,
+  CreateOrderResponse,
+  VerifyPaymentInput,
+  VerifyPaymentResponse,
+  MarkPaymentFailedInput,
+  MarkPaymentFailedResponse,
+} from '../types/payment.types';
+
+export function useCreateOrder() {
+  return useMutation<
+    ApiResponse<CreateOrderResponse>,
+    Error,
+    CreateOrderInput
+  >({
+    mutationFn: (payload: CreateOrderInput) =>
+      paymentService.createOrder(payload),
+  });
+}
+
+export function useVerifyPayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    ApiResponse<VerifyPaymentResponse>,
+    Error,
+    VerifyPaymentInput
+  >({
+    mutationFn: (payload: VerifyPaymentInput) =>
+      paymentService.verifyPayment(payload),
+    onSuccess: () => {
+      // Refresh plan & active subscription caches once payment is verified
+      queryClient.invalidateQueries({
+        queryKey: planKeys.all,
+      });
+    },
+  });
+}
+
+export function useMarkPaymentFailed() {
+  return useMutation<
+    ApiResponse<MarkPaymentFailedResponse>,
+    Error,
+    MarkPaymentFailedInput
+  >({
+    mutationFn: (payload: MarkPaymentFailedInput) =>
+      paymentService.markPaymentFailed(payload),
+  });
+}
