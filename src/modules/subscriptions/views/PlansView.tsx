@@ -547,7 +547,7 @@ export default function PlansView({
         billingCycle={selectedBillingCycle}
         userRole={userRole}
         onPaymentSuccess={() => {
-          setIsCheckoutOpen(false)
+          toast.success('Subscription activated successfully')
         }}
       />
     </main>
