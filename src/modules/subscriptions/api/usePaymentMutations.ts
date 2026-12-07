@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { paymentService } from '../services/paymentService';
 import { planKeys } from './plan.keys';
+import { transactionKeys } from './transaction.keys';
 import type { ApiResponse } from '@/types/api.types';
 import { useActiveOrgId } from '@/hooks/useActiveOrgId';
 import type {
@@ -14,6 +15,7 @@ import type {
 
 export function useCreateOrder() {
  const { orgId } = useActiveOrgId();
+ const queryClient = useQueryClient();
 
   return useMutation<
     ApiResponse<CreateOrderResponse>,
@@ -25,6 +27,11 @@ export function useCreateOrder() {
         ...payload,
         orgId: payload.orgId ?? orgId ?? undefined,
       }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: transactionKeys.all,
+        });
+      },
   });
 }
 
@@ -43,11 +50,15 @@ export function useVerifyPayment() {
       queryClient.invalidateQueries({
         queryKey: planKeys.all,
       });
+      queryClient.invalidateQueries({
+        queryKey: transactionKeys.all,
+      });
     },
   });
 }
 
 export function useMarkPaymentFailed() {
+  const queryClient = useQueryClient();
   return useMutation<
     ApiResponse<MarkPaymentFailedResponse>,
     Error,
@@ -55,5 +66,10 @@ export function useMarkPaymentFailed() {
   >({
     mutationFn: (payload: MarkPaymentFailedInput) =>
       paymentService.markPaymentFailed(payload),
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: transactionKeys.all,
+        });
+      },
   });
 }
