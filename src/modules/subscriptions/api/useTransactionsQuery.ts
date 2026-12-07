@@ -3,22 +3,33 @@ import { transactionService } from '../services/transactionService';
 import { transactionKeys } from './transaction.keys';
 import { useActiveOrgId } from '@/hooks/useActiveOrgId';
 import type {
+  PaginatedResult,
+  PaginationParams,
   OrganizationTransactionResponse,
   StudentTransactionResponse,
 } from '../types/transactions.types';
+
+interface PaginatedQueryOptions extends PaginationParams {
+  enabled?: boolean;
+}
 
 // =====================================================================
 // CATEGORY 1: Organization Paid to Platform
 // =====================================================================
 
 // 1. Fetch all transactions across ALL organizations (Admin)
-export function useAllPlatformTransactionsQuery(options?: {
-  enabled?: boolean;
-}) {
+export function useAllPlatformTransactionsQuery(
+  options?: PaginatedQueryOptions,
+) {
+  const params: PaginationParams = {
+    limit: options?.limit ?? 10,
+    offset: options?.offset ?? 0,
+  };
+
   return useQuery({
-    queryKey: transactionKeys.platformAllList(),
-    queryFn: () => transactionService.getAllPlatformTransactions(),
-    select: (res): OrganizationTransactionResponse[] => res.data,
+    queryKey: transactionKeys.platformAllList(params),
+    queryFn: () => transactionService.getAllPlatformTransactions(params),
+    select: (res): PaginatedResult<OrganizationTransactionResponse> => res.data,
     enabled: options?.enabled ?? true,
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 2, // 2 minutes
@@ -28,14 +39,18 @@ export function useAllPlatformTransactionsQuery(options?: {
 // 2. Fetch all platform transactions for ONE specific organization (Admin & Organization)
 export function useOrgPlatformTransactionsQuery(
   adminOrgId?: string,
-  options?: { enabled?: boolean },
+  options?: PaginatedQueryOptions,
 ) {
   const { orgId } = useActiveOrgId(adminOrgId);
+  const params: PaginationParams = {
+    limit: options?.limit ?? 10,
+    offset: options?.offset ?? 0,
+  };
 
   return useQuery({
-    queryKey: transactionKeys.platformOrgList(orgId),
-    queryFn: () => transactionService.getOrgPlatformTransactions(orgId!),
-    select: (res): OrganizationTransactionResponse[] => res.data,
+    queryKey: transactionKeys.platformOrgList(orgId, params),
+    queryFn: () => transactionService.getOrgPlatformTransactions(orgId!, params),
+    select: (res): PaginatedResult<OrganizationTransactionResponse> => res.data,
     enabled: Boolean(orgId) && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 2,
@@ -67,15 +82,24 @@ export function useSingleOrgPlatformTransactionQuery(
 // 4. Fetch all student transactions of a particular organization (Admin & Organization)
 export function useOrgStudentsTransactionsQuery(
   adminOrgId?: string,
-  options?: { enabled?: boolean },
+  options?: PaginatedQueryOptions,
 ) {
   const { orgId } = useActiveOrgId(adminOrgId);
+  const query = {
+    orgId: orgId ?? '',
+    limit: options?.limit ?? 10,
+    offset: options?.offset ?? 0,
+  };
 
   return useQuery({
-    queryKey: transactionKeys.orgStudentsList({ orgId: orgId ?? '' }),
+    queryKey: transactionKeys.orgStudentsList(query),
     queryFn: () =>
-      transactionService.getOrgStudentsTransactions({ orgId: orgId! }),
-    select: (res): StudentTransactionResponse[] => res.data,
+      transactionService.getOrgStudentsTransactions({
+        orgId: orgId!,
+        limit: query.limit,
+        offset: query.offset,
+      }),
+    select: (res): PaginatedResult<StudentTransactionResponse> => res.data,
     enabled: Boolean(orgId) && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 2,
@@ -111,21 +135,26 @@ export function useStudentSingleTransactionQuery(
 export function useOneStudentTransactionsQuery(
   userId?: string,
   adminOrgId?: string,
-  options?: { enabled?: boolean },
+  options?: PaginatedQueryOptions,
 ) {
   const { orgId } = useActiveOrgId(adminOrgId);
+  const query = {
+    orgId: orgId ?? '',
+    userId,
+    limit: options?.limit ?? 10,
+    offset: options?.offset ?? 0,
+  };
 
   return useQuery({
-    queryKey: transactionKeys.oneStudentList({
-      orgId: orgId ?? '',
-      userId,
-    }),
+    queryKey: transactionKeys.oneStudentList(query),
     queryFn: () =>
       transactionService.getOneStudentTransactions({
         orgId: orgId!,
         userId,
+        limit: query.limit,
+        offset: query.offset,
       }),
-    select: (res): StudentTransactionResponse[] => res.data,
+    select: (res): PaginatedResult<StudentTransactionResponse> => res.data,
     enabled: Boolean(orgId) && (options?.enabled ?? true),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 2,

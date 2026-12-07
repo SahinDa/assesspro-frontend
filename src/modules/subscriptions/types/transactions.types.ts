@@ -15,6 +15,23 @@ import {
   } from '@/config/enums';
   
   // ==========================================
+  // 0. Pagination Envelope & Query Params
+  // ==========================================
+  
+  export interface PaginationParams {
+    limit?: number;
+    offset?: number;
+  }
+  
+  export interface PaginatedResult<T> {
+    items: T[];
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  }
+  
+  // ==========================================
   // 1. Organization Transactions (B2B Platform)
   // ==========================================
   
@@ -82,7 +99,7 @@ import {
   }
   
   // Category 2: Student Transactions (Organization & Student Scoped)
-  export interface OrgStudentsTransactionsQuery {
+  export interface OrgStudentsTransactionsQuery extends PaginationParams {
     orgId: string;
   }
   
@@ -95,7 +112,7 @@ import {
     orgId: string;
   }
   
-  export interface OneStudentTransactionsQuery {
+  export interface OneStudentTransactionsQuery extends PaginationParams {
     userId?: string;
     orgId: string;
   }

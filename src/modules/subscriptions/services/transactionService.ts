@@ -2,6 +2,8 @@ import { apiClient } from '@/lib/apiClient';
 import { TRANSACTION_ENDPOINTS } from '../constants/endpoints';
 import type { ApiResponse } from '@/types/api.types';
 import type {
+  PaginatedResult,
+  PaginationParams,
   OrganizationTransactionResponse,
   StudentTransactionResponse,
   OrgStudentsTransactionsQuery,
@@ -14,21 +16,22 @@ export const transactionService = {
   // CATEGORY 1: Organization Paid to Platform
   // =====================================================================
 
-  getAllPlatformTransactions: async (): Promise<
-    ApiResponse<OrganizationTransactionResponse[]>
-  > => {
+  getAllPlatformTransactions: async (
+    params?: PaginationParams,
+  ): Promise<ApiResponse<PaginatedResult<OrganizationTransactionResponse>>> => {
     const res = await apiClient.get<
-      ApiResponse<OrganizationTransactionResponse[]>
-    >(TRANSACTION_ENDPOINTS.GET_ALL_PLATFORM_TRANSACTIONS);
+      ApiResponse<PaginatedResult<OrganizationTransactionResponse>>
+    >(TRANSACTION_ENDPOINTS.GET_ALL_PLATFORM_TRANSACTIONS, { params });
     return res.data;
   },
 
   getOrgPlatformTransactions: async (
     orgId: string,
-  ): Promise<ApiResponse<OrganizationTransactionResponse[]>> => {
+    params?: PaginationParams,
+  ): Promise<ApiResponse<PaginatedResult<OrganizationTransactionResponse>>> => {
     const res = await apiClient.get<
-      ApiResponse<OrganizationTransactionResponse[]>
-    >(TRANSACTION_ENDPOINTS.GET_ORG_PLATFORM_TRANSACTIONS(orgId));
+      ApiResponse<PaginatedResult<OrganizationTransactionResponse>>
+    >(TRANSACTION_ENDPOINTS.GET_ORG_PLATFORM_TRANSACTIONS(orgId), { params });
     return res.data;
   },
 
@@ -53,11 +56,10 @@ export const transactionService = {
 
   getOrgStudentsTransactions: async (
     query: OrgStudentsTransactionsQuery,
-  ): Promise<ApiResponse<StudentTransactionResponse[]>> => {
-    const res = await apiClient.get<ApiResponse<StudentTransactionResponse[]>>(
-      TRANSACTION_ENDPOINTS.GET_ORG_STUDENTS_TRANSACTIONS,
-      { params: query },
-    );
+  ): Promise<ApiResponse<PaginatedResult<StudentTransactionResponse>>> => {
+    const res = await apiClient.get<
+      ApiResponse<PaginatedResult<StudentTransactionResponse>>
+    >(TRANSACTION_ENDPOINTS.GET_ORG_STUDENTS_TRANSACTIONS, { params: query });
     return res.data;
   },
 
@@ -74,11 +76,10 @@ export const transactionService = {
 
   getOneStudentTransactions: async (
     query: OneStudentTransactionsQuery,
-  ): Promise<ApiResponse<StudentTransactionResponse[]>> => {
-    const res = await apiClient.get<ApiResponse<StudentTransactionResponse[]>>(
-      TRANSACTION_ENDPOINTS.GET_ONE_STUDENT_TRANSACTIONS,
-      { params: query },
-    );
+  ): Promise<ApiResponse<PaginatedResult<StudentTransactionResponse>>> => {
+    const res = await apiClient.get<
+      ApiResponse<PaginatedResult<StudentTransactionResponse>>
+    >(TRANSACTION_ENDPOINTS.GET_ONE_STUDENT_TRANSACTIONS, { params: query });
     return res.data;
   },
 };

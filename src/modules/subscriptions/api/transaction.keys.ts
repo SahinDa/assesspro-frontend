@@ -1,4 +1,5 @@
 import type {
+  PaginationParams,
   OrgStudentsTransactionsQuery,
   SingleStudentTransactionQuery,
   OneStudentTransactionsQuery,
@@ -12,9 +13,14 @@ export const transactionKeys = {
   // =====================================================================
   platform: () => [...transactionKeys.all, 'platform'] as const,
   platformLists: () => [...transactionKeys.platform(), 'list'] as const,
-  platformAllList: () => [...transactionKeys.platformLists(), 'all'] as const,
-  platformOrgList: (orgId?: string) =>
-    [...transactionKeys.platformLists(), 'organization', { orgId }] as const,
+  platformAllList: (params?: PaginationParams) =>
+    [...transactionKeys.platformLists(), 'all', params] as const,
+  platformOrgList: (orgId?: string, params?: PaginationParams) =>
+    [
+      ...transactionKeys.platformLists(),
+      'organization',
+      { orgId, ...params },
+    ] as const,
 
   platformDetails: () => [...transactionKeys.platform(), 'detail'] as const,
   platformDetail: (orgId: string, transactionId: string) =>
