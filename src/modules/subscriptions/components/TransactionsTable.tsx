@@ -1,9 +1,18 @@
-import { useState } from 'react'
-import { Search, CheckCircle2, Clock, XCircle, Eye, Copy, Check } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react';
+import {
+  Search,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Eye,
+  Copy,
+  Check,
+  Loader2,
+} from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Table,
   TableBody,
@@ -11,64 +20,79 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
+} from '@/components/ui/table';
 import {
   OrgTransactionStatus,
   StudentTransactionStatus,
-  type OrganizationTransactionEntity,
-  type StudentTransactionEntity,
+} from '@/config/enums';
+import {
   getPaymentMethodLabel,
   getBillingCycleLabel,
-} from '../utils/subscriptionValidation'
-import TransactionDetailsDialog from './TransactionDetailsDialog'
+} from '../utils/subscriptionValidation';
+import type { TransactionRecord } from '../types/transactions.types';
+import TransactionDetailsDialog from './TransactionDetailsDialog';
 
 interface TransactionsTableProps {
-  transactions: (OrganizationTransactionEntity | StudentTransactionEntity)[]
-  searchQuery?: string
-  onSearchChange?: (q: string) => void
-  showSearch?: boolean
+  transactions: TransactionRecord[];
+  isLoading?: boolean;
+  searchQuery?: string;
+  onSearchChange?: (q: string) => void;
+  showSearch?: boolean;
 }
 
 export default function TransactionsTable({
   transactions,
+  isLoading = false,
   searchQuery = '',
   onSearchChange,
   showSearch = false,
 }: TransactionsTableProps) {
-  const [selectedTx, setSelectedTx] = useState<OrganizationTransactionEntity | StudentTransactionEntity | null>(null)
-  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [selectedTx, setSelectedTx] = useState<TransactionRecord | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const handleCopyId = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation() // Prevents opening the modal when copying
-    navigator.clipboard.writeText(id)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 1500)
-  }
+  const handleCopyId = (e: React.MouseEvent, fullId: string) => {
+    e.stopPropagation(); // Prevents opening the modal when copying
+    navigator.clipboard.writeText(fullId);
+    setCopiedId(fullId);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
 
   const getStatusBadge = (status: number) => {
-    if (status === OrgTransactionStatus.Success || status === StudentTransactionStatus.Success) {
+    if (
+      status === OrgTransactionStatus.Success ||
+      status === StudentTransactionStatus.Success
+    ) {
       return (
-        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold gap-1">
+        <Badge
+          variant="outline"
+          className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold gap-1"
+        >
           <CheckCircle2 className="h-3 w-3" />
           Success
         </Badge>
-      )
+      );
     }
-    if (status === OrgTransactionStatus.Pending || status === StudentTransactionStatus.Pending) {
+    if (
+      status === OrgTransactionStatus.Pending ||
+      status === StudentTransactionStatus.Pending
+    ) {
       return (
-        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold gap-1">
+        <Badge
+          variant="outline"
+          className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-bold gap-1"
+        >
           <Clock className="h-3 w-3" />
           Pending
         </Badge>
-      )
+      );
     }
     return (
       <Badge variant="destructive" className="text-[10px] font-bold gap-1">
         <XCircle className="h-3 w-3" />
         Failed
       </Badge>
-    )
-  }
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -89,25 +113,51 @@ export default function TransactionsTable({
           <Table>
             <TableHeader className="bg-muted/40">
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-xs font-bold">Gateway Order ID</TableHead>
-                <TableHead className="text-xs font-bold">Plan & Cycle</TableHead>
+                <TableHead className="text-xs font-bold">
+                  Gateway Order ID
+                </TableHead>
+                <TableHead className="text-xs font-bold">
+                  Plan & Cycle
+                </TableHead>
                 <TableHead className="text-xs font-bold">Date</TableHead>
-                <TableHead className="text-xs font-bold">Payment Method</TableHead>
+                <TableHead className="text-xs font-bold">
+                  Payment Method
+                </TableHead>
                 <TableHead className="text-xs font-bold">Amount</TableHead>
                 <TableHead className="text-xs font-bold">Status</TableHead>
-                <TableHead className="text-xs font-bold text-right">Action</TableHead>
+                <TableHead className="text-xs font-bold text-right">
+                  Action
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {transactions.length === 0 ? (
+              {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-32 text-center text-xs text-muted-foreground">
+                  <TableCell
+                    colSpan={7}
+                    className="h-32 text-center text-xs text-muted-foreground"
+                  >
+                    <div className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Loading transactions...
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : transactions.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="h-32 text-center text-xs text-muted-foreground"
+                  >
                     No transactions recorded.
                   </TableCell>
                 </TableRow>
               ) : (
                 transactions.map((tx) => {
-                  const displayId = tx.gateway_order_id || tx.transaction_id.slice(0, 13)
+                  const fullId = tx.gateway_order_id || tx.transaction_id;
+                  const displayId =
+                    tx.gateway_order_id || tx.transaction_id.slice(0, 13);
+
                   return (
                     <TableRow
                       key={tx.transaction_id}
@@ -120,10 +170,10 @@ export default function TransactionsTable({
                           <span>{displayId}</span>
                           <button
                             type="button"
-                            onClick={(e) => handleCopyId(e, displayId)}
+                            onClick={(e) => handleCopyId(e, fullId)}
                             className="p-1 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors"
                           >
-                            {copiedId === displayId ? (
+                            {copiedId === fullId ? (
                               <Check className="h-3 w-3 text-emerald-600" />
                             ) : (
                               <Copy className="h-3 w-3" />
@@ -134,7 +184,9 @@ export default function TransactionsTable({
 
                       <TableCell>
                         <div className="space-y-0.5">
-                          <span className="font-bold text-foreground block">{tx.plan_name}</span>
+                          <span className="font-bold text-foreground block">
+                            {tx.plan_name}
+                          </span>
                           <span className="text-[11px] text-muted-foreground">
                             {getBillingCycleLabel(tx.billing_cycle)}
                           </span>
@@ -150,7 +202,10 @@ export default function TransactionsTable({
                       </TableCell>
 
                       <TableCell>
-                        <Badge variant="outline" className="text-[10px] font-mono uppercase bg-muted/30">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-mono uppercase bg-muted/30"
+                        >
                           {getPaymentMethodLabel(tx.payment_method)}
                         </Badge>
                       </TableCell>
@@ -167,8 +222,8 @@ export default function TransactionsTable({
                           variant="ghost"
                           size="sm"
                           onClick={(e) => {
-                            e.stopPropagation()
-                            setSelectedTx(tx)
+                            e.stopPropagation();
+                            setSelectedTx(tx);
                           }}
                           className="h-8 w-8 p-0 rounded-lg hover:bg-muted"
                         >
@@ -176,7 +231,7 @@ export default function TransactionsTable({
                         </Button>
                       </TableCell>
                     </TableRow>
-                  )
+                  );
                 })
               )}
             </TableBody>
@@ -191,5 +246,5 @@ export default function TransactionsTable({
         transaction={selectedTx}
       />
     </div>
-  )
+  );
 }
