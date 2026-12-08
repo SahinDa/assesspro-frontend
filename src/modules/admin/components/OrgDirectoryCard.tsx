@@ -35,15 +35,7 @@ export default function OrgDirectoryCard({ org, onInspect }: OrgDirectoryCardPro
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-6 border-t sm:border-t-0 pt-3 sm:pt-0">
-          <div className="text-left sm:text-right">
-            <span className="text-xs font-black text-slate-800 block">
-              {org.tests_count} Tests • {org.attempts_count} Submissions
-            </span>
-            <span className="text-[10px] text-slate-400 font-medium">
-              {org.members_count} team members
-            </span>
-          </div>
+        <div className="flex items-center justify-end border-t sm:border-t-0 pt-3 sm:pt-0">
 
           <Button
             size="sm"
