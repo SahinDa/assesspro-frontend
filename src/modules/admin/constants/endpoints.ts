@@ -1,4 +1,4 @@
-export const ORGANIZATION_ENDPOINTS = {
+export const ADMIN_ENDPOINTS = {
     // ===============================
     // Administrative Organization Management
     // Base controller prefix: /organizations
