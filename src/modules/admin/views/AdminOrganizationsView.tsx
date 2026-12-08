@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, Building2, SlidersHorizontal, RotateCcw } from 'lucide-react'
+import { Search, Building2, RotateCcw } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -57,10 +57,13 @@ export default function AdminOrganizationsView() {
 
   const filteredOrgs = useMemo(() => {
     return MOCK_ORGS.filter((org) => {
-      // Status filter
-      if (statusFilter !== 'ALL' && org.status !== statusFilter) {
+      // Exclude soft-deleted tenants from 'All Tenants'
+      if (statusFilter === 'ALL') {
+        if (org.status === OrganizationStatus.DELETED) return false
+      } else if (org.status !== statusFilter) {
         return false
       }
+
       // Text query filter
       if (!searchQuery.trim()) return true
       const query = searchQuery.toLowerCase()
@@ -75,6 +78,8 @@ export default function AdminOrganizationsView() {
   if (selectedOrg) {
     return <AdminOrgDetailView org={selectedOrg} onBack={() => setSelectedOrg(null)} />
   }
+
+  const hasActiveFilters = statusFilter !== 'ALL' || Boolean(searchQuery.trim())
 
   const resetFilters = () => {
     setSearchQuery('')
@@ -137,6 +142,14 @@ export default function AdminOrganizationsView() {
         >
           On Hold
         </Button>
+        <Button
+          variant={statusFilter === OrganizationStatus.DELETED ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setStatusFilter(OrganizationStatus.DELETED)}
+          className="rounded-xl text-xs h-8 px-3 font-semibold cursor-pointer"
+        >
+          Deleted
+        </Button>
       </div>
 
       {/* Organization List or Empty State */}
@@ -158,18 +171,22 @@ export default function AdminOrganizationsView() {
           <div>
             <h3 className="text-sm font-bold text-slate-800">No organizations found</h3>
             <p className="text-xs text-slate-400 mt-1 max-w-sm">
-              No organization matching "{searchQuery}" under the selected status filter.
+              {searchQuery.trim()
+                ? `No organization matching "${searchQuery}" under the selected status filter.`
+                : 'No organizations found under the selected status filter.'}
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resetFilters}
-            className="rounded-xl text-xs h-8 px-3 gap-1.5 cursor-pointer font-semibold"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Reset Filters</span>
-          </Button>
+          {hasActiveFilters && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={resetFilters}
+              className="rounded-xl text-xs h-8 px-3 gap-1.5 cursor-pointer font-semibold"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset Filters</span>
+            </Button>
+          )}
         </div>
       )}
     </div>
