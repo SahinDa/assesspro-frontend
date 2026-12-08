@@ -1,13 +1,24 @@
 import { Layers, FileCheck, Users, ShieldCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { OrgSubscriptionStatusMeta, type OrgItem } from '../utils/adminOrgValidation';
+import {
+  OrgSubscriptionStatusMeta,
+  type OrgSubscriptionStatus,
+} from '../utils/adminOrgValidation';
+import type { AdminOrganizationItem } from '@/types/admin.types';
 
 interface OrgOverviewMetricsProps {
-  org: OrgItem;
+  org: AdminOrganizationItem & {
+    tests_count?: number;
+    attempts_count?: number;
+    members_count?: number;
+    subscription_status?: OrgSubscriptionStatus;
+  };
 }
 
 export default function OrgOverviewMetrics({ org }: OrgOverviewMetricsProps) {
-  const subMeta = OrgSubscriptionStatusMeta[org.subscription_status];
+  const subMeta = org.subscription_status
+    ? OrgSubscriptionStatusMeta[org.subscription_status]
+    : { label: 'Pending Sync', badgeClass: '' };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -17,7 +28,9 @@ export default function OrgOverviewMetrics({ org }: OrgOverviewMetricsProps) {
             <Layers className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-xl font-black text-slate-900 block">{org.tests_count}</span>
+            <span className="text-xl font-black text-slate-900 block">
+              {org.tests_count ?? 0}
+            </span>
             <span className="text-xs text-slate-500 font-medium">Published Tests</span>
           </div>
         </CardContent>
@@ -29,7 +42,9 @@ export default function OrgOverviewMetrics({ org }: OrgOverviewMetricsProps) {
             <FileCheck className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-xl font-black text-slate-900 block">{org.attempts_count}</span>
+            <span className="text-xl font-black text-slate-900 block">
+              {org.attempts_count ?? 0}
+            </span>
             <span className="text-xs text-slate-500 font-medium">Candidate Submissions</span>
           </div>
         </CardContent>
@@ -41,7 +56,9 @@ export default function OrgOverviewMetrics({ org }: OrgOverviewMetricsProps) {
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <span className="text-xl font-black text-slate-900 block">{org.members_count}</span>
+            <span className="text-xl font-black text-slate-900 block">
+              {org.members_count ?? 0}
+            </span>
             <span className="text-xs text-slate-500 font-medium">Team Members</span>
           </div>
         </CardContent>

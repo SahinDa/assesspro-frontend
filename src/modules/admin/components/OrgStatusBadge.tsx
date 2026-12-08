@@ -1,17 +1,16 @@
 import { Badge } from '@/components/ui/badge';
 import {
-  OrganizationStatus,
   OrganizationStatusMeta,
   type OrganizationStatusEnum,
 } from '../utils/adminOrgValidation';
 
 interface OrgStatusBadgeProps {
-  status: OrganizationStatusEnum;
+  status: OrganizationStatusEnum | number;
   className?: string;
 }
 
 export default function OrgStatusBadge({ status, className = '' }: OrgStatusBadgeProps) {
-  const meta = OrganizationStatusMeta[status] ?? {
+  const meta = OrganizationStatusMeta[status as OrganizationStatusEnum] ?? {
     label: 'Unknown',
     badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     dotClass: 'bg-slate-400',

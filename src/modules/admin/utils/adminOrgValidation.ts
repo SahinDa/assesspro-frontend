@@ -54,22 +54,6 @@ export const OrgSubscriptionStatusMeta: Record<
   },
 };
 
-export const OrgItemSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().max(150),
-  status: z.nativeEnum(OrganizationStatus),
-  subscription_status: z.nativeEnum(OrgSubscriptionStatus).default(OrgSubscriptionStatus.Active),
-  created_at: z.string(),
-  updated_at: z.string().nullable().optional(),
-  owner_name: z.string().default('Organization Owner'),
-  owner_email: z.string().email().optional(),
-  members_count: z.number().int().nonnegative().default(0),
-  tests_count: z.number().int().nonnegative().default(0),
-  attempts_count: z.number().int().nonnegative().default(0),
-});
-
-export type OrgItem = z.infer<typeof OrgItemSchema>;
-
 export const UpdateOrgStatusSchema = z.object({
   status: z.nativeEnum(OrganizationStatus),
 });

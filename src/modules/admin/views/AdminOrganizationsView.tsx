@@ -1,89 +1,64 @@
-import { useState, useMemo } from 'react'
-import { Search, Building2, RotateCcw } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Search, Building2, RotateCcw, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { OrganizationStatus, OrgSubscriptionStatus, type OrganizationStatusEnum } from '@/config/enums'
-import type { OrgItem } from '../utils/adminOrgValidation'
+import { OrganizationStatus, type OrganizationStatusEnum } from '@/config/enums'
+import { useAdminOrganizations } from '../api/useAdmin'
+import type { AdminOrganizationItem } from '@/types/admin.types'
 import OrgDirectoryCard from '../components/OrgDirectoryCard'
 import AdminOrgDetailView from './AdminOrgDetailView'
 
-const MOCK_ORGS: OrgItem[] = [
-  {
-    id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-    name: 'Acme Technical Academy',
-    status: OrganizationStatus.ACTIVE,
-    subscription_status: OrgSubscriptionStatus.Active,
-    created_at: '2026-01-15T08:00:00.000Z',
-    updated_at: '2026-08-01T12:00:00.000Z',
-    owner_name: 'David Miller',
-    owner_email: 'david@acmetech.edu',
-    members_count: 12,
-    tests_count: 14,
-    attempts_count: 1240,
-  },
-  {
-    id: 'b1ffcd88-8b1a-4fe7-aa5c-5aa8ac270b22',
-    name: 'AlgoCamp Institute',
-    status: OrganizationStatus.ACTIVE,
-    subscription_status: OrgSubscriptionStatus.Active,
-    created_at: '2026-03-20T10:30:00.000Z',
-    owner_name: 'Ananya Roy',
-    owner_email: 'ananya@algocamp.io',
-    members_count: 4,
-    tests_count: 8,
-    attempts_count: 512,
-  },
-  {
-    id: 'c2eedc77-7a2b-4cd6-994b-4bb7ab160c33',
-    name: 'GatePrep Hub',
-    status: OrganizationStatus.ON_HOLD,
-    subscription_status: OrgSubscriptionStatus.OnHold,
-    created_at: '2026-06-10T14:15:00.000Z',
-    owner_name: 'Vikram Seth',
-    owner_email: 'vikram@gateprep.org',
-    members_count: 2,
-    tests_count: 2,
-    attempts_count: 45,
-  },
-]
-
 type FilterStatus = 'ALL' | OrganizationStatusEnum
 
+const PAGE_LIMIT = 10
+
 export default function AdminOrganizationsView() {
-  const [selectedOrg, setSelectedOrg] = useState<OrgItem | null>(null)
+  const [selectedOrg, setSelectedOrg] = useState<AdminOrganizationItem | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('ALL')
+  const [offset, setOffset] = useState(0)
 
-  const filteredOrgs = useMemo(() => {
-    return MOCK_ORGS.filter((org) => {
-      // Exclude soft-deleted tenants from 'All Tenants'
-      if (statusFilter === 'ALL') {
-        if (org.status === OrganizationStatus.DELETED) return false
-      } else if (org.status !== statusFilter) {
-        return false
-      }
+  // Debounce search input & reset to first page
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim())
+      setOffset(0)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
 
-      // Text query filter
-      if (!searchQuery.trim()) return true
-      const query = searchQuery.toLowerCase()
-      return (
-        org.name.toLowerCase().includes(query) ||
-        (org.owner_email && org.owner_email.toLowerCase().includes(query))
-      )
-    })
-  }, [searchQuery, statusFilter])
+  // Fetch organizations from API
+  const { data, isLoading, isError, isFetching, refetch } = useAdminOrganizations({
+    limit: PAGE_LIMIT,
+    offset,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+  })
+
+  const organizations = data?.data ?? []
+  const totalCount = data?.total ?? 0
+  const currentPage = Math.floor(offset / PAGE_LIMIT) + 1
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_LIMIT))
 
   // Drill down view
   if (selectedOrg) {
     return <AdminOrgDetailView org={selectedOrg} onBack={() => setSelectedOrg(null)} />
   }
 
+  const handleStatusChange = (nextStatus: FilterStatus) => {
+    setStatusFilter(nextStatus)
+    setOffset(0)
+  }
+
   const hasActiveFilters = statusFilter !== 'ALL' || Boolean(searchQuery.trim())
 
   const resetFilters = () => {
     setSearchQuery('')
+    setDebouncedSearch('')
     setStatusFilter('ALL')
+    setOffset(0)
   }
 
   return (
@@ -96,7 +71,7 @@ export default function AdminOrganizationsView() {
               Tenant & Organization Directory
             </h1>
             <Badge variant="secondary" className="text-xs font-bold px-2 py-0.5 rounded-lg">
-              {filteredOrgs.length}
+              {totalCount}
             </Badge>
           </div>
           <p className="text-xs text-slate-500 font-medium pt-0.5">
@@ -121,7 +96,7 @@ export default function AdminOrganizationsView() {
         <Button
           variant={statusFilter === 'ALL' ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setStatusFilter('ALL')}
+          onClick={() => handleStatusChange('ALL')}
           className="rounded-xl text-xs h-8 px-3 font-semibold cursor-pointer"
         >
           All Tenants
@@ -129,7 +104,7 @@ export default function AdminOrganizationsView() {
         <Button
           variant={statusFilter === OrganizationStatus.ACTIVE ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setStatusFilter(OrganizationStatus.ACTIVE)}
+          onClick={() => handleStatusChange(OrganizationStatus.ACTIVE)}
           className="rounded-xl text-xs h-8 px-3 font-semibold cursor-pointer"
         >
           Active
@@ -137,7 +112,7 @@ export default function AdminOrganizationsView() {
         <Button
           variant={statusFilter === OrganizationStatus.ON_HOLD ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setStatusFilter(OrganizationStatus.ON_HOLD)}
+          onClick={() => handleStatusChange(OrganizationStatus.ON_HOLD)}
           className="rounded-xl text-xs h-8 px-3 font-semibold cursor-pointer"
         >
           On Hold
@@ -145,24 +120,85 @@ export default function AdminOrganizationsView() {
         <Button
           variant={statusFilter === OrganizationStatus.DELETED ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setStatusFilter(OrganizationStatus.DELETED)}
+          onClick={() => handleStatusChange(OrganizationStatus.DELETED)}
           className="rounded-xl text-xs h-8 px-3 font-semibold cursor-pointer"
         >
           Deleted
         </Button>
       </div>
 
-      {/* Organization List or Empty State */}
-      {filteredOrgs.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3">
-          {filteredOrgs.map((org) => (
-            <OrgDirectoryCard
-              key={org.id}
-              org={org}
-              onInspect={(selected) => setSelectedOrg(selected)}
-            />
-          ))}
+      {/* Loading / Error / Organization List / Empty State */}
+      {isLoading ? (
+        <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border border-slate-200 text-center space-y-2">
+          <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+          <p className="text-xs font-medium text-slate-500">Loading organizations...</p>
         </div>
+      ) : isError ? (
+        <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border border-dashed border-rose-200 text-center space-y-3">
+          <h3 className="text-sm font-bold text-slate-800">Failed to load organizations</h3>
+          <p className="text-xs text-slate-400 max-w-sm">
+            Unable to fetch tenant records right now.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            className="rounded-xl text-xs h-8 px-3 gap-1.5 cursor-pointer font-semibold"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Retry</span>
+          </Button>
+        </div>
+      ) : organizations.length > 0 ? (
+        <>
+          <div
+            className={`grid grid-cols-1 gap-3 transition-opacity ${
+              isFetching ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
+            {organizations.map((org) => (
+              <OrgDirectoryCard
+                key={org.id}
+                org={org}
+                onInspect={(selected) => setSelectedOrg(selected)}
+              />
+            ))}
+          </div>
+
+          {/* Pagination Controls */}
+          {totalCount > PAGE_LIMIT && (
+            <div className="flex items-center justify-between pt-2">
+              <p className="text-xs text-slate-500 font-medium">
+                Showing {offset + 1}–{Math.min(offset + PAGE_LIMIT, totalCount)} of {totalCount}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={offset === 0 || isFetching}
+                  onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_LIMIT))}
+                  className="rounded-xl text-xs h-8 px-3 gap-1 cursor-pointer font-semibold"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Previous</span>
+                </Button>
+                <span className="text-xs font-semibold text-slate-600 px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={offset + PAGE_LIMIT >= totalCount || isFetching}
+                  onClick={() => setOffset((prev) => prev + PAGE_LIMIT)}
+                  className="rounded-xl text-xs h-8 px-3 gap-1 cursor-pointer font-semibold"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <div className="flex flex-col items-center justify-center p-12 bg-white rounded-3xl border border-dashed border-slate-200 text-center space-y-3">
           <div className="h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
@@ -171,8 +207,8 @@ export default function AdminOrganizationsView() {
           <div>
             <h3 className="text-sm font-bold text-slate-800">No organizations found</h3>
             <p className="text-xs text-slate-400 mt-1 max-w-sm">
-              {searchQuery.trim()
-                ? `No organization matching "${searchQuery}" under the selected status filter.`
+              {debouncedSearch
+                ? `No organization matching "${debouncedSearch}" under the selected status filter.`
                 : 'No organizations found under the selected status filter.'}
             </p>
           </div>
