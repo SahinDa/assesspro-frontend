@@ -5,10 +5,7 @@ import AttemptFilterBar, { type SortOrder } from '../components/AttemptFilterBar
 import AttemptSummaryCard from '../components/AttemptSummaryCard'
 import AttemptReviewSheet from '../components/AttemptReviewSheet'
 import { useHistory } from '../api/useHistoryQueries'
-import type {
-  AttemptSummaryItem,
-  QuestionBreakdown,
-} from '../utils/attemptValidation'
+import type { AttemptSummaryItem } from '../utils/attemptValidation'
 
 interface TestOption {
   id: string
@@ -18,10 +15,16 @@ interface TestOption {
 
 interface TestAttemptsViewProps {
   userRole?: UserRoleType
+  orgId?: string
 }
 
-export default function TestAttemptsView({ userRole = UserRole.STUDENT }: TestAttemptsViewProps) {
-  const isOrg = userRole === UserRole.ORGANIZATION
+export default function TestAttemptsView({
+  userRole = UserRole.STUDENT,
+  orgId,
+}: TestAttemptsViewProps) {
+  const isOrg =
+    userRole === UserRole.ORGANIZATION ||
+    (userRole === UserRole.ADMIN && Boolean(orgId))
 
   const [selectedTestId, setSelectedTestId] = useState<string>('ALL')
   const [selectedSetId, setSelectedSetId] = useState<string>('ALL')
@@ -29,7 +32,7 @@ export default function TestAttemptsView({ userRole = UserRole.STUDENT }: TestAt
 
   const [activeAttempt, setActiveAttempt] = useState<AttemptSummaryItem | null>(null)
 
-  const { data: historyResponse, isLoading, isError } = useHistory()
+  const { data: historyResponse, isLoading, isError } = useHistory(undefined, orgId)
 
   const attempts: AttemptSummaryItem[] = useMemo(() => {
     const list = historyResponse?.data ?? []
@@ -52,7 +55,6 @@ export default function TestAttemptsView({ userRole = UserRole.STUDENT }: TestAt
     }))
   }, [historyResponse])
 
-  
   const testOptions: TestOption[] = useMemo(() => {
     const record: Record<string, { id: string; title: string; sets: Record<string, string> }> = {}
 
@@ -78,8 +80,8 @@ export default function TestAttemptsView({ userRole = UserRole.STUDENT }: TestAt
   }, [attempts])
 
   const activeTest = useMemo(() => {
-  return testOptions.find((t) => t.id === selectedTestId)
-}, [testOptions, selectedTestId])
+    return testOptions.find((t) => t.id === selectedTestId)
+  }, [testOptions, selectedTestId])
 
   const availableSets = useMemo(() => {
     return activeTest ? activeTest.sets : []
