@@ -14,7 +14,7 @@ import type {
  */
 export function useTestSetList(
   testId: string | undefined,
-  params: Omit<GetTestSetListQueryParams, 'orgId' | 'testId'> = { offset: 0, limit: 12 },
+  params: Omit<GetTestSetListQueryParams, 'orgId' | 'testId'> = { offset: 0, limit: 10 },
   adminOrgId?: string,
 ) {
   const { orgId } = useActiveOrgId(adminOrgId);

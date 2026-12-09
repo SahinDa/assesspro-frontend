@@ -142,6 +142,7 @@ export default function TestsView({
       <TestSetsView
         testId={selectedTest.id}
         testName={selectedTest.name}
+        orgId={orgId}
         userRole={userRole}
         readOnly={isAdmin}
         onBack={() => setSelectedTest(null)}

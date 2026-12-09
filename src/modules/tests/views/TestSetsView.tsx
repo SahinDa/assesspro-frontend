@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -27,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import TestSetFormModal, { type TestSetItem } from '../components/TestSetFormModal'
+import TestFormModal, { type TestSetItem } from '../components/TestSetFormModal'
 import DeleteTestSetDialog from '../components/DeleteTestSetDialog'
 import TestSetDetailsView from './TestSetDetailsView'
 import { UserRole, type UserRoleType, BookmarkType, BookmarkTarget, TestStatus } from '@/config/enums'
@@ -39,9 +39,12 @@ import { useAttemptMutations } from '../api/useAttemptMutations'
 import BookmarkToggleButton from '@/modules/bookmarks/components/BookmarkToggleButton'
 import { useToggleBookmarkMutation } from '@/modules/bookmarks/api/useToggleBookmarkMutation'
 
+const PAGE_SIZE = 10
+
 interface TestSetsViewProps {
   testId?: string
   testName?: string
+  orgId?: string
   userRole?: UserRoleType
   readOnly?: boolean
   onBack?: () => void
@@ -51,6 +54,7 @@ interface TestSetsViewProps {
 export default function TestSetsView({
   testId: propTestId,
   testName: propTestName,
+  orgId,
   userRole = UserRole.ORGANIZATION,
   readOnly = false,
   onBack,
@@ -60,14 +64,22 @@ export default function TestSetsView({
   const resolvedTestId = propTestId || routeTestId
   const displayName = propTestName || 'Test Details'
 
+  const [currentPage, setCurrentPage] = useState(1)
+  const offset = (currentPage - 1) * PAGE_SIZE
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [resolvedTestId, orgId])
+
   const {
     data: testSets = [],
     isLoading,
     isError,
     error,
-  } = useTestSetList(resolvedTestId)
+  } = useTestSetList(resolvedTestId, { offset, limit: PAGE_SIZE }, orgId)
 
-  const { data: totalCount = 0 } = useTestSetCount(resolvedTestId)
+  const { data: totalCount = 0 } = useTestSetCount(resolvedTestId, undefined, orgId)
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
 
   const {
     createTestSet,
@@ -219,6 +231,9 @@ export default function TestSetsView({
           setDeletingSet(null)
           if (selectedSetForDetails?.id === id) {
             setSelectedSetForDetails(null)
+          }
+          if (testSets.length === 1 && currentPage > 1) {
+            setCurrentPage((p) => p - 1)
           }
         },
       }
@@ -398,234 +413,267 @@ export default function TestSetsView({
           </div>
         </div>
       ) : (
+        <>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {testSets.map((set, index) => {
             const setId = set.set_id || (set as any).id || (set as any)._id
             const isSetLoading = loadingEditSetId === setId
 
-            return (
-              <Card
-                key={setId || `set-${index}`}
-                onClick={() => {
-                  if (isStudent) {
-                    handleTakeTest(set)
-                    onTakeTestSet?.(set.set_id)
-                  } else {
-                    setSelectedSetForDetails(set)
-                  }
-                }}
-                className="group relative rounded-2xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-50/50 transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer"
-              >
-                <div className="h-1.5 w-full bg-linear-to-r from-indigo-500 via-sky-400 to-teal-400 opacity-80" />
+              return (
+                <Card
+                  key={setId || `set-${index}`}
+                  onClick={() => {
+                    if (isStudent) {
+                      handleTakeTest(set)
+                      onTakeTestSet?.(set.set_id)
+                    } else {
+                      setSelectedSetForDetails(set)
+                    }
+                  }}
+                  className="group relative rounded-2xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-50/50 transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer"
+                >
+                  <div className="h-1.5 w-full bg-linear-to-r from-indigo-500 via-sky-400 to-teal-400 opacity-80" />
 
-                <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] font-medium text-slate-700 bg-slate-50 border-slate-200 gap-1 py-0.5"
-                      >
-                        <Clock className="h-3 w-3 text-slate-400" />
-                        {set.timer_minutes}m
-                      </Badge>
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] font-medium text-slate-700 bg-slate-50 border-slate-200 gap-1 py-0.5"
-                      >
-                        <HelpCircle className="h-3 w-3 text-slate-400" />
-                        {set.total_questions} Qs
-                      </Badge>
-                      <Badge
-                        variant="outline"
-                        className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border-emerald-200 gap-1 py-0.5"
-                      >
-                        <Award className="h-3 w-3 text-emerald-500" />
-                        +{set.positive_marking_value} Marks
-                      </Badge>
-                      {set.is_negative_marking && (
+                  <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap gap-1.5">
                         <Badge
                           variant="outline"
-                          className="text-[11px] font-medium text-rose-700 bg-rose-50 border-rose-200 gap-1 py-0.5"
+                          className="text-[11px] font-medium text-slate-700 bg-slate-50 border-slate-200 gap-1 py-0.5"
                         >
-                          -{set.negative_score_value} Neg
+                          <Clock className="h-3 w-3 text-slate-400" />
+                          {set.timer_minutes}m
                         </Badge>
-                      )}
-                      {isStudent && set.is_student_bookmarked && (
                         <Badge
-                          variant="secondary"
-                          className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-semibold gap-1 py-0.5"
+                          variant="outline"
+                          className="text-[11px] font-medium text-slate-700 bg-slate-50 border-slate-200 gap-1 py-0.5"
                         >
-                          <Bookmark className="h-3 w-3 fill-amber-500 text-amber-500" /> Curated
+                          <HelpCircle className="h-3 w-3 text-slate-400" />
+                          {set.total_questions} Qs
                         </Badge>
+                        <Badge
+                          variant="outline"
+                          className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border-emerald-200 gap-1 py-0.5"
+                        >
+                          <Award className="h-3 w-3 text-emerald-500" />
+                          +{set.positive_marking_value} Marks
+                        </Badge>
+                        {set.is_negative_marking && (
+                          <Badge
+                            variant="outline"
+                            className="text-[11px] font-medium text-rose-700 bg-rose-50 border-rose-200 gap-1 py-0.5"
+                          >
+                            -{set.negative_score_value} Neg
+                          </Badge>
+                        )}
+                        {isStudent && set.is_student_bookmarked && (
+                          <Badge
+                            variant="secondary"
+                            className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-semibold gap-1 py-0.5"
+                          >
+                            <Bookmark className="h-3 w-3 fill-amber-500 text-amber-500" /> Curated
+                          </Badge>
+                        )}
+                      </div>
+
+                      {/* Student Bookmark Toggle */}
+                      {isStudent && (
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <BookmarkToggleButton
+                            isBookmarked={Boolean(set.is_bookmarked)}
+                            isLoading={
+                              isBookmarkPending &&
+                              (pendingBookmarkVars as any)?.item_id === setId
+                            }
+                            onToggle={() => handleToggleBookmark(set)}
+                          />
+                        </div>
+                      )}
+
+                      {/* Organization Bookmark Indicator & 3-Dot Actions */}
+                      {isOrgAuthor && (
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          {(set.is_bookmarked || set.is_student_bookmarked) && (
+                            <div
+                              title={
+                                set.is_bookmarked && set.is_student_bookmarked
+                                  ? 'Bookmarked for Org & Students'
+                                  : set.is_bookmarked
+                                    ? 'Bookmarked for Org'
+                                    : 'Bookmarked for Students'
+                              }
+                              className="h-7 px-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-1 text-[11px] font-semibold text-amber-700"
+                            >
+                              <Bookmark className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                              {set.is_bookmarked && set.is_student_bookmarked ? (
+                                <span>Org & Student</span>
+                              ) : set.is_bookmarked ? (
+                                <span>Org</span>
+                              ) : (
+                                <span>Student</span>
+                              )}
+                            </div>
+                          )}
+
+                          <DropdownMenu>
+                            <DropdownMenuTrigger className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer outline-none border-0 bg-transparent">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              className="w-52 rounded-xl p-1 shadow-lg border-slate-200 bg-white z-30"
+                            >
+                              <DropdownMenuItem
+                                disabled={set.status !== undefined && set.status !== TestStatus.ACTIVE}
+                                onClick={() =>
+                                  (set.status === undefined || set.status === TestStatus.ACTIVE) &&
+                                  handleToggleBookmark(set, BookmarkTarget.ORGANIZATION)
+                                }
+                                className={`text-xs font-medium gap-2 rounded-lg py-2 ${
+                                  set.status !== undefined && set.status !== TestStatus.ACTIVE
+                                    ? 'opacity-40 cursor-not-allowed text-slate-400'
+                                    : 'cursor-pointer text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <Bookmark
+                                  className={`h-3.5 w-3.5 ${
+                                    set.is_bookmarked ? 'fill-indigo-600 text-indigo-600' : 'text-indigo-600'
+                                  }`}
+                                />
+                                <span>{set.is_bookmarked ? 'Remove Org Bookmark' : 'Bookmark for Organization'}</span>
+                              </DropdownMenuItem>
+
+                              <DropdownMenuItem
+                                disabled={set.status !== undefined && set.status !== TestStatus.ACTIVE}
+                                onClick={() =>
+                                  (set.status === undefined || set.status === TestStatus.ACTIVE) &&
+                                  handleToggleBookmark(set, BookmarkTarget.STUDENT)
+                                }
+                                className={`text-xs font-medium gap-2 rounded-lg py-2 ${
+                                  set.status !== undefined && set.status !== TestStatus.ACTIVE
+                                    ? 'opacity-40 cursor-not-allowed text-slate-400'
+                                    : 'cursor-pointer text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                <Users
+                                  className={`h-3.5 w-3.5 ${
+                                    set.is_student_bookmarked ? 'fill-amber-500 text-amber-500' : 'text-amber-500'
+                                  }`}
+                                />
+                                <span>{set.is_student_bookmarked ? 'Remove Student Bookmark' : 'Bookmark for Students'}</span>
+                              </DropdownMenuItem>
+
+                              <DropdownMenuSeparator className="my-1 bg-slate-100" />
+
+                              <DropdownMenuItem
+                                disabled={isSetLoading}
+                                onClick={() => handleEditFromCard(set)}
+                                className="text-xs font-medium gap-2 rounded-lg cursor-pointer py-2 text-slate-700 hover:bg-slate-50"
+                              >
+                                {isSetLoading ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+                                ) : (
+                                  <Edit3 className="h-3.5 w-3.5 text-slate-400" />
+                                )}
+                                <span>Edit</span>
+                              </DropdownMenuItem>
+
+                              <DropdownMenuSeparator className="my-1 bg-slate-100" />
+
+                              <DropdownMenuItem
+                                onClick={() => setDeletingSet(set)}
+                                className="text-xs font-medium gap-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer py-2"
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
+                                <span>Delete</span>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       )}
                     </div>
 
-                    {/* Student Bookmark Toggle */}
-                    {isStudent && (
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <BookmarkToggleButton
-                          isBookmarked={Boolean(set.is_bookmarked)}
-                          isLoading={
-                            isBookmarkPending &&
-                            (pendingBookmarkVars as any)?.item_id === setId
-                          }
-                          onToggle={() => handleToggleBookmark(set)}
-                        />
+                    <div className="space-y-1.5 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-snug group-hover:text-indigo-600 transition-colors line-clamp-1">
+                        {set.name}
+                      </h3>
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-normal">
+                        {set.description || (isStudent ? 'Standard examination instructions apply.' : 'No specific rules or instructions provided.')}
+                      </p>
+                    </div>
+
+                    {isStudent ? (
+                      <div className="pt-2 border-t border-slate-100">
+                        <Button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleTakeTest(set)
+                            onTakeTestSet?.(set.set_id)
+                          }}
+                          className="w-full h-9 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-2 shadow-xs cursor-pointer transition-all"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <span>Take Test Set</span>
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                        <span>
+                          {set.questions?.length || 0} / {set.total_questions} Questions
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setSelectedSetForDetails(set)
+                          }}
+                          className="h-8 rounded-lg text-xs font-semibold px-2.5 gap-1.5 border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 cursor-pointer transition-all"
+                        >
+                          <Eye className="h-3 w-3" />
+                          <span>{isAdmin ? 'Inspect Questions' : 'View Details'}</span>
+                        </Button>
                       </div>
                     )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
 
-                    {/* Organization Bookmark Indicator & 3-Dot Actions */}
-                    {isOrgAuthor && (
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        {(set.is_bookmarked || set.is_student_bookmarked) && (
-                          <div
-                            title={
-                              set.is_bookmarked && set.is_student_bookmarked
-                                ? 'Bookmarked for Org & Students'
-                                : set.is_bookmarked
-                                  ? 'Bookmarked for Org'
-                                  : 'Bookmarked for Students'
-                            }
-                            className="h-7 px-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-1 text-[11px] font-semibold text-amber-700"
-                          >
-                            <Bookmark className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                            {set.is_bookmarked && set.is_student_bookmarked ? (
-                              <span>Org & Student</span>
-                            ) : set.is_bookmarked ? (
-                              <span>Org</span>
-                            ) : (
-                              <span>Student</span>
-                            )}
-                          </div>
-                        )}
-
-                        <DropdownMenu>
-                          <DropdownMenuTrigger className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer outline-none border-0 bg-transparent">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-                            className="w-52 rounded-xl p-1 shadow-lg border-slate-200 bg-white z-30"
-                          >
-                            <DropdownMenuItem
-                              disabled={set.status !== undefined && set.status !== TestStatus.ACTIVE}
-                              onClick={() =>
-                                (set.status === undefined || set.status === TestStatus.ACTIVE) &&
-                                handleToggleBookmark(set, BookmarkTarget.ORGANIZATION)
-                              }
-                              className={`text-xs font-medium gap-2 rounded-lg py-2 ${
-                                set.status !== undefined && set.status !== TestStatus.ACTIVE
-                                  ? 'opacity-40 cursor-not-allowed text-slate-400'
-                                  : 'cursor-pointer text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <Bookmark
-                                className={`h-3.5 w-3.5 ${
-                                  set.is_bookmarked ? 'fill-indigo-600 text-indigo-600' : 'text-indigo-600'
-                                }`}
-                              />
-                              <span>{set.is_bookmarked ? 'Remove Org Bookmark' : 'Bookmark for Organization'}</span>
-                            </DropdownMenuItem>
-
-                            <DropdownMenuItem
-                              disabled={set.status !== undefined && set.status !== TestStatus.ACTIVE}
-                              onClick={() =>
-                                (set.status === undefined || set.status === TestStatus.ACTIVE) &&
-                                handleToggleBookmark(set, BookmarkTarget.STUDENT)
-                              }
-                              className={`text-xs font-medium gap-2 rounded-lg py-2 ${
-                                set.status !== undefined && set.status !== TestStatus.ACTIVE
-                                  ? 'opacity-40 cursor-not-allowed text-slate-400'
-                                  : 'cursor-pointer text-slate-700 hover:bg-slate-50'
-                              }`}
-                            >
-                              <Users
-                                className={`h-3.5 w-3.5 ${
-                                  set.is_student_bookmarked ? 'fill-amber-500 text-amber-500' : 'text-amber-500'
-                                }`}
-                              />
-                              <span>{set.is_student_bookmarked ? 'Remove Student Bookmark' : 'Bookmark for Students'}</span>
-                            </DropdownMenuItem>
-
-                            <DropdownMenuSeparator className="my-1 bg-slate-100" />
-
-                            <DropdownMenuItem
-                              disabled={isSetLoading}
-                              onClick={() => handleEditFromCard(set)}
-                              className="text-xs font-medium gap-2 rounded-lg cursor-pointer py-2 text-slate-700 hover:bg-slate-50"
-                            >
-                              {isSetLoading ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
-                              ) : (
-                                <Edit3 className="h-3.5 w-3.5 text-slate-400" />
-                              )}
-                              <span>Edit</span>
-                            </DropdownMenuItem>
-
-                            <DropdownMenuSeparator className="my-1 bg-slate-100" />
-
-                            <DropdownMenuItem
-                              onClick={() => setDeletingSet(set)}
-                              className="text-xs font-medium gap-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer py-2"
-                            >
-                              <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                              <span>Delete</span>
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 flex-1">
-                    <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-snug group-hover:text-indigo-600 transition-colors line-clamp-1">
-                      {set.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-normal">
-                      {set.description || (isStudent ? 'Standard examination instructions apply.' : 'No specific rules or instructions provided.')}
-                    </p>
-                  </div>
-
-                  {isStudent ? (
-                    <div className="pt-2 border-t border-slate-100">
-                      <Button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleTakeTest(set)
-                          onTakeTestSet?.(set.set_id)
-                        }}
-                        className="w-full h-9 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white gap-2 shadow-xs cursor-pointer transition-all"
-                      >
-                        <Play className="h-3.5 w-3.5 fill-current" />
-                        <span>Take Test Set</span>
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>
-                        {set.questions?.length || 0} / {set.total_questions} Questions
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setSelectedSetForDetails(set)
-                        }}
-                        className="h-8 rounded-lg text-xs font-semibold px-2.5 gap-1.5 border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 cursor-pointer transition-all"
-                      >
-                        <Eye className="h-3 w-3" />
-                        <span>{isAdmin ? 'Inspect Questions' : 'View Details'}</span>
-                      </Button>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              <p className="text-xs text-slate-500">
+                Page <span className="font-semibold text-slate-700">{currentPage}</span> of{' '}
+                <span className="font-semibold text-slate-700">{totalPages}</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => p - 1)}
+                  className="h-8 px-3 text-xs"
+                >
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => p + 1)}
+                  className="h-8 px-3 text-xs"
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {isOrgAuthor && (
