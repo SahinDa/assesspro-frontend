@@ -91,8 +91,10 @@ export default function TransactionsView({
   const [adminPlatformOffset, setAdminPlatformOffset] = useState(0);
 
   const isStudent = userRole === UserRole.STUDENT;
-  const isOrg = userRole === UserRole.ORGANIZATION;
   const isAdmin = userRole === UserRole.ADMIN;
+  const isAdminGlobal = isAdmin && !currentOrgId;
+  const isOrgScoped =
+    userRole === UserRole.ORGANIZATION || (isAdmin && Boolean(currentOrgId));
 
   // 1. Student: fetch only this student's transactions under the active org
   const studentTxsQuery = useOneStudentTransactionsQuery(
@@ -101,23 +103,23 @@ export default function TransactionsView({
     { limit: PAGE_LIMIT, offset: studentOffset, enabled: isStudent },
   );
 
-  // 2. Organization: fetch all student transactions + org's own platform invoices
+  // 2. Organization (or Superadmin inspecting a specific org): fetch student + org platform transactions
   const orgStudentsTxsQuery = useOrgStudentsTransactionsQuery(currentOrgId, {
     limit: PAGE_LIMIT,
     offset: orgStudentsOffset,
-    enabled: isOrg,
+    enabled: isOrgScoped,
   });
   const orgPlatformTxsQuery = useOrgPlatformTransactionsQuery(currentOrgId, {
     limit: PAGE_LIMIT,
     offset: orgPlatformOffset,
-    enabled: isOrg,
+    enabled: isOrgScoped,
   });
 
-  // 3. Admin: fetch all platform-wide B2B transactions
+  // 3. Admin Global: fetch all platform-wide B2B transactions
   const allPlatformTxsQuery = useAllPlatformTransactionsQuery({
     limit: PAGE_LIMIT,
     offset: adminPlatformOffset,
-    enabled: isAdmin,
+    enabled: isAdminGlobal,
   });
 
   // Search filter for Organization's Student Payments tab (within current page)
@@ -155,15 +157,15 @@ export default function TransactionsView({
           <CardTitle className="text-2xl font-black tracking-tight text-foreground">
             {isStudent
               ? 'Transaction History'
-              : isOrg
+              : isOrgScoped
                 ? 'Transactions & Invoices'
                 : 'Platform Ledger'}
           </CardTitle>
           <CardDescription className="text-xs text-muted-foreground whitespace-nowrap">
             {isStudent
               ? 'View payment receipts, subscription passes, and transaction details.'
-              : isOrg
-                ? 'Review student purchases and your organization subscription invoices.'
+              : isOrgScoped
+                ? 'Review student purchases and organization subscription invoices.'
                 : 'Audit platform payments, gateway order IDs, and revenue records.'}
           </CardDescription>
         </CardHeader>
@@ -185,7 +187,7 @@ export default function TransactionsView({
             onPageChange={setStudentOffset}
           />
         </div>
-      ) : isOrg ? (
+      ) : isOrgScoped ? (
         <Tabs
           defaultValue="student_payments"
           className="space-y-6"
@@ -202,7 +204,8 @@ export default function TransactionsView({
               value="org_billing"
               className="text-xs font-bold rounded-lg"
             >
-              My Transactions ({orgPlatformTxsQuery.data?.total ?? 0})
+              {isAdmin ? 'Organization Transactions' : 'My Transactions'} (
+              {orgPlatformTxsQuery.data?.total ?? 0})
             </TabsTrigger>
           </TabsList>
 

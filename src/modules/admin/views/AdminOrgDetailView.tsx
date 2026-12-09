@@ -8,39 +8,43 @@ import {
   PauseCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   OrganizationStatus,
+  UserRole,
   type OrganizationStatusEnum,
 } from '@/config/enums';
-import type { OrgItem } from '../utils/adminOrgValidation';
+import type { AdminOrganizationItem } from '@/types/admin.types';
 import OrgStatusBadge from '../components/OrgStatusBadge';
 import OrgOverviewMetrics from '../components/OrgOverviewMetrics';
 import TestAttemptsView from '@/modules/attempts/views/TestAttemptsView';
 import { TransactionsView } from '@/modules/subscriptions';
-import { UserRole } from '@/config/enums';
 import TestsView from '@/modules/tests/views/TestsView';
 import OrgStudentsView from '@/modules/students/views/OrgStudentsView';
 import LeaderboardView from '@/modules/leaderboards/views/LeaderboardView';
 
+type DetailTab = 'overview' | 'tests' | 'attempts' | 'members' | 'leaderboard' | 'billing';
 
 interface AdminOrgDetailViewProps {
-  org: OrgItem;
+  org: AdminOrganizationItem & {
+    tests_count?: number;
+    attempts_count?: number;
+    members_count?: number;
+  };
   onBack: () => void;
 }
 
 export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewProps) {
-  const [activeTab, setActiveTab] = useState<
-    'overview' | 'tests' | 'attempts' | 'members' | 'leaderboard' | 'billing'
-  >('overview')
-  const [status, setStatus] = useState<OrganizationStatusEnum>(org.status);
+  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
+  const [status, setStatus] = useState<OrganizationStatusEnum>(
+    org.status as OrganizationStatusEnum,
+  );
 
   const toggleStatus = () => {
     setStatus((prev) =>
       prev === OrganizationStatus.ACTIVE
         ? OrganizationStatus.ON_HOLD
-        : OrganizationStatus.ACTIVE
+        : OrganizationStatus.ACTIVE,
     );
   };
 
@@ -58,16 +62,24 @@ export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewPr
             <ArrowLeft className="h-4 w-4" />
           </Button>
 
-          <div className="h-11 w-11 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
-            <Building2 className="h-5 w-5" />
-          </div>
+          {org.profile_pic ? (
+            <img
+              src={org.profile_pic}
+              alt={org.name}
+              className="h-11 w-11 rounded-2xl object-cover border border-slate-200/80 shrink-0"
+            />
+          ) : (
+            <div className="h-11 w-11 rounded-2xl bg-indigo-50 border border-indigo-200/80 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
+              <Building2 className="h-5 w-5" />
+            </div>
+          )}
 
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-slate-900">{org.name}</h2>
               <OrgStatusBadge status={status} />
             </div>
-            <div className="flex items-center gap-3 text-xs text-slate-500 font-medium pt-0.5">
+            <div className="flex items-center gap-3 text-xs text-slate-500 font-medium pt-0.5 flex-wrap">
               {org.owner_email && (
                 <span className="flex items-center gap-1">
                   <Mail className="h-3 w-3 text-slate-400" />
@@ -90,10 +102,11 @@ export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewPr
               variant="outline"
               size="sm"
               onClick={toggleStatus}
-              className={`rounded-xl text-xs h-8.5 px-3 gap-1.5 font-bold cursor-pointer ${status === OrganizationStatus.ACTIVE
-                ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
-                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                }`}
+              className={`rounded-xl text-xs h-8.5 px-3 gap-1.5 font-bold cursor-pointer ${
+                status === OrganizationStatus.ACTIVE
+                  ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
+                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+              }`}
             >
               {status === OrganizationStatus.ACTIVE ? (
                 <>
@@ -110,19 +123,23 @@ export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewPr
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-4">
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as DetailTab)}
+        className="space-y-4"
+      >
         <TabsList className="bg-slate-100/80 p-1 rounded-2xl border border-slate-200/60">
           <TabsTrigger value="overview" className="rounded-xl text-xs font-semibold">
             Overview
           </TabsTrigger>
           <TabsTrigger value="tests" className="rounded-xl text-xs font-semibold">
-            Test Catalog ({org.tests_count})
+            Test Catalog{org.tests_count !== undefined ? ` (${org.tests_count})` : ''}
           </TabsTrigger>
           <TabsTrigger value="attempts" className="rounded-xl text-xs font-semibold">
-            Submissions ({org.attempts_count})
+            Submissions{org.attempts_count !== undefined ? ` (${org.attempts_count})` : ''}
           </TabsTrigger>
           <TabsTrigger value="members" className="rounded-xl text-xs font-semibold">
-            Members ({org.members_count})
+            Members{org.members_count !== undefined ? ` (${org.members_count})` : ''}
           </TabsTrigger>
           <TabsTrigger value="leaderboard" className="rounded-xl text-xs font-semibold">
             Leaderboard
@@ -148,7 +165,10 @@ export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewPr
 
         <TabsContent value="attempts">
           <div className="bg-slate-50/50 p-1 rounded-3xl">
-            <TestAttemptsView userRole={UserRole.ORGANIZATION} />
+            <TestAttemptsView
+              userRole={UserRole.ADMIN}
+              orgId={org.id}
+            />
           </div>
         </TabsContent>
 
@@ -170,7 +190,10 @@ export default function AdminOrgDetailView({ org, onBack }: AdminOrgDetailViewPr
 
         <TabsContent value="billing">
           <div className="bg-slate-50/50 p-1 rounded-3xl">
-            <TransactionsView userRole={UserRole.ORGANIZATION} />
+            <TransactionsView
+              userRole={UserRole.ADMIN}
+              currentOrgId={org.id}
+            />
           </div>
         </TabsContent>
       </Tabs>
