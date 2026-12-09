@@ -276,6 +276,7 @@ export default function TestSetsView({
         <TestSetDetailsView
           testId={resolvedTestId}
           testSetId={selectedSetForDetails.set_id}
+          orgId={orgId}
           initialTestSet={selectedSetForDetails}
           testName={displayName}
           readOnly={!isOrgAuthor}

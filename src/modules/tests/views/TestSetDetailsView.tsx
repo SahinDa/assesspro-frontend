@@ -19,6 +19,7 @@ import { useTestSetDetail } from '../api/useTestSetQueries'
 interface TestSetDetailsViewProps {
   testId: string
   testSetId: string
+  orgId?:string
   initialTestSet?: TestSetItem | null
   testName?: string
   readOnly?: boolean
@@ -38,6 +39,7 @@ const ENUM_TO_LETTER: Record<number, string> = {
 export default function TestSetDetailsView({
   testId,
   testSetId,
+  orgId,
   initialTestSet,
   testName = 'Test Series',
   readOnly = false,
@@ -47,7 +49,7 @@ export default function TestSetDetailsView({
   onPreview,
 }: TestSetDetailsViewProps) {
   // Fetch full set details (including questions) from the server
-  const { data: detailData, isLoading, isError } = useTestSetDetail(testId, testSetId)
+  const { data: detailData, isLoading, isError } = useTestSetDetail(testId, testSetId,orgId)
 
   // Use the fetched full data when ready, falling back to initial shallow data
   const testSet = (detailData || initialTestSet) as TestSetItem | undefined
