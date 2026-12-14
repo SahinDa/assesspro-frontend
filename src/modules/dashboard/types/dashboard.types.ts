@@ -35,3 +35,49 @@ export interface AdminOverviewResponse {
   recentOrgs: RecentOrganizationRow[];
   recentTransactions: RecentTransactionRow[];
 }
+
+
+export interface OrgOverviewKpis {
+    usedSeats: number;
+    totalSeats: number;
+    publishedTestSets: number;
+    activeModulesCount: number;
+    cohortAvgScore: number;
+    cohortScoreDelta: number;
+    planName: string;
+    renewsInDays: number;
+  }
+  
+  export interface OrgActiveModuleItem {
+    id: string;
+    title: string;
+    testSetsCount: number;
+    submissionsCount: number;
+    avgScorePercent: number;
+  }
+  
+  export interface OrgAtRiskStudentItem {
+    id: string;
+    studentId: string;
+    name: string;
+    testTitle: string;
+    scorePercent: number;
+  }
+  
+  export interface OrgLiveAttemptItem {
+    id: string;
+    studentName: string;
+    testTitle: string;
+    isFirstAttempt: boolean;
+    attemptNumber: number;
+    score: number;
+    maxScore: number;
+    submittedAgo: string;
+  }
+  
+  export interface OrgOverviewResponse {
+    kpis: OrgOverviewKpis;
+    activeModules: OrgActiveModuleItem[];
+    atRiskStudents: OrgAtRiskStudentItem[];
+    liveAttempts: OrgLiveAttemptItem[];
+  }
