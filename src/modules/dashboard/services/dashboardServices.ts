@@ -1,0 +1,13 @@
+import { apiClient } from '@/lib/apiClient';
+import { DASHBOARD_ENDPOINTS } from '../constants/endpoints';
+import type { ApiResponse } from '@/types/api.types';
+import type { AdminOverviewResponse } from '../types/dashboard.types';
+
+export const dashboardService = {
+  getAdminOverview: async (): Promise<ApiResponse<AdminOverviewResponse>> => {
+    const res = await apiClient.get<ApiResponse<AdminOverviewResponse>>(
+      DASHBOARD_ENDPOINTS.GET_ADMIN_OVERVIEW,
+    );
+    return res.data;
+  },
+};
