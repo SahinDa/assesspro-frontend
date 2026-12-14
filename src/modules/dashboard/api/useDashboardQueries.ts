@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { dashboardService } from '../services/dashboardService';
+import { dashboardService } from '../services/dashboardServices';
 import { dashboardKeys } from './dashboard.keys';
 import type { AdminOverviewResponse } from '../types/dashboard.types';
 

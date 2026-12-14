@@ -9,40 +9,16 @@ import {
   CreditCard,
   AlertTriangle,
   Eye,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react'
 import { OrgTransactionStatus } from '@/config/enums'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-
-export interface AdminOverviewResponse {
-  kpis: {
-    activeOrgs: number
-    onHoldOrgs: number
-    totalStudents: number
-    newStudentsThisMonth: number
-    monthlyRevenue: number
-    paidTransactionsCount: number
-    completedAttempts: number
-    attemptsThisMonth: number
-  }
-  recentOrgs: {
-    orgId: string
-    name: string
-    email: string
-    planName: string
-    status: 'ACTIVE' | 'ON_HOLD'
-  }[]
-  recentTransactions: {
-    id: string
-    payerName: string
-    planName: string
-    amount: number
-    status: OrgTransactionStatus
-    createdAt: string
-  }[]
-}
+import { useAdminOverviewQuery } from '../api/useDashboardQueries'
+import type { AdminOverviewKpis } from '../types/dashboard.types'
 
 const TX_BADGE: Record<OrgTransactionStatus, { label: string; cls: string }> = {
   [OrgTransactionStatus.Pending]: { label: 'Pending', cls: 'bg-amber-50 text-amber-700' },
@@ -51,36 +27,26 @@ const TX_BADGE: Record<OrgTransactionStatus, { label: string; cls: string }> = {
   [OrgTransactionStatus.Refunded]: { label: 'Refunded', cls: 'bg-slate-100 text-slate-700' },
 }
 
-const DEMO_OVERVIEW: AdminOverviewResponse = {
-  kpis: {
-    activeOrgs: 48,
-    onHoldOrgs: 3,
-    totalStudents: 18420,
-    newStudentsThisMonth: 1240,
-    monthlyRevenue: 842000,
-    paidTransactionsCount: 112,
-    completedAttempts: 14280,
-    attemptsThisMonth: 2150,
-  },
-  recentOrgs: [
-    { orgId: 'org-101', name: 'Apex Academy', email: 'admin@apex.edu', planName: 'Enterprise Annual', status: 'ACTIVE' },
-    { orgId: 'org-102', name: 'Horizon Competitive Hub', email: 'ops@horizonhub.in', planName: 'Pro Monthly', status: 'ACTIVE' },
-    { orgId: 'org-103', name: 'Scholars Point Institute', email: 'director@scholarspoint.org', planName: 'Starter Tier', status: 'ON_HOLD' },
-  ],
-  recentTransactions: [
-    { id: 'TXN-9841', payerName: 'Scholars Point Institute', planName: 'Pro Monthly Renewal', amount: 14999, status: OrgTransactionStatus.Failed, createdAt: '10 Dec 2026' },
-    { id: 'TXN-9840', payerName: 'Apex Academy', planName: 'Seat Add-on (+100)', amount: 9500, status: OrgTransactionStatus.Success, createdAt: '10 Dec 2026' },
-    { id: 'TXN-9839', payerName: 'BrightMinds Coaching', planName: 'Enterprise Annual', amount: 45000, status: OrgTransactionStatus.Pending, createdAt: '09 Dec 2026' },
-    { id: 'TXN-9838', payerName: 'Nalanda Test Prep', planName: 'Pro Monthly', amount: 14999, status: OrgTransactionStatus.Refunded, createdAt: '08 Dec 2026' },
-  ],
+const EMPTY_KPIS: AdminOverviewKpis = {
+  activeOrgs: 0,
+  onHoldOrgs: 0,
+  totalStudents: 0,
+  newStudentsThisMonth: 0,
+  monthlyRevenue: 0,
+  paidTransactionsCount: 0,
+  completedAttempts: 0,
+  attemptsThisMonth: 0,
 }
 
 export function SuperAdminDashboard() {
   const navigate = useNavigate()
   const [txFilter, setTxFilter] = useState<'ALL' | 'FAILED'>('ALL')
 
-  // Later: replace DEMO_OVERVIEW with your query/fetch result matching AdminOverviewResponse
-  const { kpis, recentOrgs, recentTransactions } = DEMO_OVERVIEW
+  const { data, isLoading, isError, refetch } = useAdminOverviewQuery()
+
+  const kpis = data?.kpis ?? EMPTY_KPIS
+  const recentOrgs = data?.recentOrgs ?? []
+  const recentTransactions = data?.recentTransactions ?? []
 
   const visibleTx = useMemo(
     () =>
@@ -89,6 +55,31 @@ export function SuperAdminDashboard() {
         : recentTransactions,
     [recentTransactions, txFilter],
   )
+
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center text-slate-400">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    )
+  }
+
+  if (isError) {
+    return (
+      <Card className="rounded-2xl border-rose-200/80 bg-white p-6 text-center">
+        <p className="text-sm font-semibold text-slate-900">Failed to load platform overview</p>
+        <p className="mt-1 text-xs text-slate-500">Please check your connection and try again.</p>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => refetch()}
+          className="mt-4 gap-1.5 rounded-xl text-xs font-semibold cursor-pointer"
+        >
+          <RefreshCw className="h-3.5 w-3.5" /> Retry
+        </Button>
+      </Card>
+    )
+  }
 
   const kpiCards = [
     { label: 'Active Organizations', value: kpis.activeOrgs, sub: `${kpis.onHoldOrgs} on hold / inactive`, subCls: 'text-amber-600 font-medium', icon: Building2, iconCls: 'bg-indigo-50 text-indigo-600' },
