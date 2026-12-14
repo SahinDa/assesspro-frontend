@@ -10,4 +10,11 @@ export const dashboardService = {
     );
     return res.data;
   },
+  getOrgOverview: async (orgId?: string): Promise<ApiResponse<OrgOverviewResponse>> => {
+    const res = await apiClient.get<ApiResponse<OrgOverviewResponse>>(
+      DASHBOARD_ENDPOINTS.GET_ORG_OVERVIEW,
+      { params: orgId ? { orgId } : undefined },
+    );
+    return res.data;
+  },
 };
