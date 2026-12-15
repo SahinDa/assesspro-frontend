@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { Card } from '@/components/ui/card'
 import { UserRole, type UserRoleType } from '@/config/enums'
 import AttemptFilterBar, { type SortOrder } from '../components/AttemptFilterBar'
@@ -22,6 +23,10 @@ export default function TestAttemptsView({
   userRole = UserRole.STUDENT,
   orgId,
 }: TestAttemptsViewProps) {
+  const { attemptId: routeAttemptId } = useParams<{ attemptId: string }>()
+  const navigate = useNavigate()
+  const location = useLocation()
+
   const isOrg =
     userRole === UserRole.ORGANIZATION ||
     (userRole === UserRole.ADMIN && Boolean(orgId))
@@ -29,8 +34,6 @@ export default function TestAttemptsView({
   const [selectedTestId, setSelectedTestId] = useState<string>('ALL')
   const [selectedSetId, setSelectedSetId] = useState<string>('ALL')
   const [sortOrder, setSortOrder] = useState<SortOrder>('date_desc')
-
-  const [activeAttempt, setActiveAttempt] = useState<AttemptSummaryItem | null>(null)
 
   const { data: historyResponse, isLoading, isError } = useHistory(undefined, orgId)
 
@@ -54,6 +57,37 @@ export default function TestAttemptsView({
       violation_score: 0,
     }))
   }, [historyResponse])
+
+  const activeAttempt: AttemptSummaryItem | null = useMemo(() => {
+    if (!routeAttemptId) return null
+
+    const matched = attempts.find((a) => a.attempt_id === routeAttemptId)
+    if (matched) return matched
+
+    const stateSummary = (location.state as { attemptSummary?: AttemptSummaryItem } | null)
+      ?.attemptSummary
+    if (stateSummary && stateSummary.attempt_id === routeAttemptId) {
+      return stateSummary
+    }
+
+    return {
+      attempt_id: routeAttemptId,
+      test_id: '',
+      test_title: 'Assessment Paper',
+      set_id: '',
+      set_name: 'Submitted Attempt',
+      student_id: '',
+      student_name: 'Student',
+      student_email: '',
+      attempt_number: 1,
+      start_time: new Date().toISOString(),
+      end_time: new Date().toISOString(),
+      time_spent_seconds: 0,
+      score: 0,
+      max_score: 0,
+      violation_score: 0,
+    }
+  }, [routeAttemptId, attempts, location.state])
 
   const testOptions: TestOption[] = useMemo(() => {
     const record: Record<string, { id: string; title: string; sets: Record<string, string> }> = {}
@@ -112,7 +146,7 @@ export default function TestAttemptsView({
       }
       return 0
     })
-  }, [attempts,selectedTestId, selectedSetId, sortOrder])
+  }, [attempts, selectedTestId, selectedSetId, sortOrder])
 
   // Sub-view: Detailed Attempt Solution Sheet
   if (activeAttempt) {
@@ -121,7 +155,7 @@ export default function TestAttemptsView({
         attempt={activeAttempt}
         questions={[]}
         isOrg={isOrg}
-        onBack={() => setActiveAttempt(null)}
+        onBack={() => navigate('/dashboard/attempts')}
       />
     )
   }
@@ -164,7 +198,7 @@ export default function TestAttemptsView({
               Failed to load attempt history. Please try refreshing.
             </p>
           </Card>
-        ): filteredAttempts.length === 0 ? (
+        ) : filteredAttempts.length === 0 ? (
           <Card className="rounded-2xl border-dashed border-slate-200 p-12 text-center">
             <p className="text-xs font-semibold text-slate-500">
               No completed test attempts match your selected criteria.
@@ -176,7 +210,11 @@ export default function TestAttemptsView({
               key={item.attempt_id}
               item={item}
               isOrg={isOrg}
-              onInspect={() => setActiveAttempt(item)}
+              onInspect={() =>
+                navigate(`/dashboard/attempts/${item.attempt_id}`, {
+                  state: { attemptSummary: item },
+                })
+              }
             />
           ))
         )}
