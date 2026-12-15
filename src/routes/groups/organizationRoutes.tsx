@@ -33,5 +33,6 @@ export const organizationRoutes = (
     <Route path="plans" element={<PlansView userRole={UserRole.ORGANIZATION} />} />
     <Route path="billing" element={<TransactionsView userRole={UserRole.ORGANIZATION} />} />
     <Route path="attempts" element={<TestAttemptsView userRole={UserRole.ORGANIZATION} />} />
+    <Route path="attempts/:attemptId" element={<TestAttemptsView userRole={UserRole.ORGANIZATION} />} />
   </Route>
 );
