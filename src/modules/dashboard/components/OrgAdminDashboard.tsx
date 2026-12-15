@@ -220,10 +220,14 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
-                            onClick={() => navigate('/dashboard/tests')}
+                            onClick={() =>
+                              navigate(`/dashboard/tests/${mod.id}`, {
+                                state: { testName: mod.title },
+                              })
+                            }
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-xs font-semibold text-slate-600 cursor-pointer"
+                            className="h-7 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
                           >
                             View Sets
                           </Button>
