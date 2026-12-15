@@ -10,6 +10,7 @@ const BookmarksView = lazy(() => import('@/modules/bookmarks/views/BookmarksView
 const LeaderboardView = lazy(() => import('@/modules/leaderboards/views/LeaderboardView'));
 const NotificationsView = lazy(() => import('@/modules/notifications/views/NotificationsView'));
 const TestAttemptsView = lazy(() => import('@/modules/attempts/views/TestAttemptsView'));
+const TestSetsView = lazy(() => import('@/modules/tests/views/TestSetsView'));
 
 // Subscriptions module exports
 const PlansView = lazy(() =>
@@ -24,6 +25,7 @@ export const organizationRoutes = (
     <Route index element={<Navigate to="/dashboard/organization" replace />} />
     <Route path="organization" element={<DashboardView role={UserRole.ORGANIZATION} />} />
     <Route path="tests" element={<TestsView />} />
+    <Route path="tests/:testId" element={<TestSetsView />} />
     <Route path="students" element={<OrgStudentsView />} />
     <Route path="bookmarks" element={<BookmarksView />} />
     <Route path="leaderboards" element={<LeaderboardView />} />
