@@ -338,7 +338,29 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
                     <TableCell className="text-xs text-slate-400">{attempt.submittedAgo}</TableCell>
                     <TableCell className="text-right">
                       <Button
-                        onClick={() => navigate('/dashboard/attempts')}
+                        onClick={() =>
+                          navigate(`/dashboard/attempts/${attempt.id}`, {
+                            state: {
+                              attemptSummary: {
+                                attempt_id: attempt.id,
+                                test_id: '',
+                                test_title: attempt.testTitle,
+                                set_id: '',
+                                set_name: attempt.testTitle,
+                                student_id: '',
+                                student_name: attempt.studentName,
+                                student_email: '',
+                                attempt_number: attempt.attemptNumber,
+                                start_time: new Date().toISOString(),
+                                end_time: new Date().toISOString(),
+                                time_spent_seconds: 0,
+                                score: attempt.score,
+                                max_score: attempt.maxScore,
+                                violation_score: 0,
+                              },
+                            },
+                          })
+                        }
                         variant="ghost"
                         size="sm"
                         className="h-7 text-xs font-semibold text-slate-600 cursor-pointer"
