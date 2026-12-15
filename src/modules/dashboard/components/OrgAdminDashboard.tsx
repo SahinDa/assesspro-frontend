@@ -4,7 +4,6 @@ import {
   FolderKanban,
   TrendingUp,
   CreditCard,
-  Plus,
   UserPlus,
   AlertTriangle,
   Loader2,
@@ -67,6 +66,8 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
     )
   }
 
+  const isSeatLimitReached = kpis.totalSeats > 0 && kpis.usedSeats >= kpis.totalSeats
+
   const seatUsagePercent =
     kpis.totalSeats > 0
       ? Math.min(100, Number(((kpis.usedSeats / kpis.totalSeats) * 100).toFixed(1)))
@@ -120,19 +121,25 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button
-            onClick={() => navigate('/students')}
+            onClick={() => navigate('/dashboard/students')}
+            disabled={isSeatLimitReached}
+            title={
+              isSeatLimitReached
+                ? 'Seat capacity reached. Upgrade your plan to invite more students.'
+                : undefined
+            }
             variant="outline"
             size="sm"
-            className="h-9 gap-1.5 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer"
+            className="h-9 gap-1.5 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-50"
           >
             <UserPlus className="h-3.5 w-3.5" /> Invite Students
           </Button>
           <Button
-            onClick={() => navigate('/tests')}
+            onClick={() => navigate('/dashboard/tests')}
             size="sm"
             className="h-9 gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" /> Create TestSet
+            <FolderKanban className="h-3.5 w-3.5" /> Manage Tests
           </Button>
         </div>
       </div>
@@ -169,7 +176,7 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/tests')}
+              onClick={() => navigate('/dashboard/tests')}
               className="text-xs rounded-xl border-slate-200 cursor-pointer"
             >
               Manage Content
@@ -213,7 +220,7 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
-                            onClick={() => navigate(`/tests/${mod.id}`)}
+                            onClick={() => navigate('/dashboard/tests')}
                             variant="ghost"
                             size="sm"
                             className="h-7 text-xs font-semibold text-slate-600 cursor-pointer"
@@ -258,7 +265,7 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(`/students/${st.studentId}`)}
+                    onClick={() => navigate('/dashboard/students')}
                     className="h-7 text-xs font-semibold text-indigo-600 cursor-pointer"
                   >
                     Profile
@@ -269,7 +276,7 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate('/students')}
+              onClick={() => navigate('/dashboard/students')}
               className="w-full text-xs font-semibold rounded-xl border-slate-200 mt-1 cursor-pointer"
             >
               View All At-Risk Students
@@ -327,7 +334,7 @@ export function OrgAdminDashboard({ adminOrgId }: OrgAdminDashboardProps) {
                     <TableCell className="text-xs text-slate-400">{attempt.submittedAgo}</TableCell>
                     <TableCell className="text-right">
                       <Button
-                        onClick={() => navigate(`/attempts/${attempt.id}`)}
+                        onClick={() => navigate('/dashboard/attempts')}
                         variant="ghost"
                         size="sm"
                         className="h-7 text-xs font-semibold text-slate-600 cursor-pointer"
