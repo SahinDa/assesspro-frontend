@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   MoreHorizontal,
@@ -33,7 +34,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import TestFormModal from '../components/TestFormModal'
 import DeleteTestDialog from '../components/DeleteTestDialog'
-import TestSetsView from './TestSetsView'
 import type { TestFormData } from '../utils/testValidation'
 import { UserRole, type UserRoleType, TestStatus, BookmarkType, BookmarkTarget } from '@/config/enums'
 import type { TestListItem } from '../types/test.types'
@@ -69,7 +69,7 @@ export default function TestsView({
 
   const { orgId, canManageTests, isAdmin: isTenantAdmin } = useActiveOrgId(propOrgId)
 
-
+  const navigate = useNavigate()
   const isStudent = userRole === UserRole.STUDENT
   const isAdmin = userRole === UserRole.ADMIN || isTenantAdmin || readOnly
   const isOrgAuthor = canManageTests && !readOnly
@@ -119,8 +119,6 @@ export default function TestsView({
     is_student_bookmarked: Boolean(t.is_student_bookmarked),
   }))
 
-
-  const [selectedTest, setSelectedTest] = useState<TestItem | null>(null)
   const [modalState, setModalState] = useState<{
     isOpen: boolean
     test: TestItem | null
@@ -136,19 +134,15 @@ export default function TestsView({
     setCurrentPage(1)
   }, [orgId, selectedStatus])
 
-  // 1. If a test is selected, render Test Sets View
-  if (selectedTest) {
-    return (
-      <TestSetsView
-        testId={selectedTest.id}
-        testName={selectedTest.name}
-        orgId={orgId}
-        userRole={userRole}
-        readOnly={isAdmin}
-        onBack={() => setSelectedTest(null)}
-        onTakeTestSet={(setId) => onStartTestSet?.(setId, selectedTest.name)}
-      />
-    )
+  const handleOpenTestSets = (test: TestItem) => {
+    navigate(test.id, {
+      state: {
+        testName: test.name,
+        readOnly: isAdmin,
+        orgId,
+        userRole,
+      },
+    })
   }
 
   const handleSaveTest = async (data: TestFormData, id?: string) => {
@@ -288,7 +282,7 @@ export default function TestsView({
             {tests.map((test) => (
               <Card
                 key={test.id}
-                onClick={() => setSelectedTest(test)}
+                onClick={() => handleOpenTestSets(test)}
                 className="group relative rounded-2xl border border-slate-200/80 bg-white hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-50/50 transition-all duration-200 flex flex-col justify-between overflow-hidden cursor-pointer"
               >
                 <div className="h-1.5 w-full bg-linear-to-r from-indigo-500 via-indigo-400 to-sky-400 opacity-80" />
@@ -432,7 +426,7 @@ export default function TestsView({
                       variant="outline"
                       onClick={(e) => {
                         e.stopPropagation()
-                        setSelectedTest(test)
+                        handleOpenTestSets(test)
                       }}
                       className="w-full h-9 rounded-xl text-xs font-semibold text-slate-700 bg-slate-50/70 border-slate-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 flex items-center justify-between px-3.5 transition-all cursor-pointer group/btn"
                     >
