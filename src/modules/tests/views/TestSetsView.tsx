@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Clock,
@@ -27,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import TestFormModal, { type TestSetItem } from '../components/TestSetFormModal'
+import TestSetFormModal, { type TestSetItem } from '../components/TestSetFormModal'
 import DeleteTestSetDialog from '../components/DeleteTestSetDialog'
 import TestSetDetailsView from './TestSetDetailsView'
 import { UserRole, type UserRoleType, BookmarkType, BookmarkTarget, TestStatus } from '@/config/enums'
@@ -36,6 +36,7 @@ import { useTestSetList, useTestSetCount } from '../api/useTestSetQueries'
 import { useTestSetMutations } from '../api/useTestSetMutations'
 import { testSetService } from '../services/testsetService'
 import { useAttemptMutations } from '../api/useAttemptMutations'
+import { useActiveOrgId } from '@/hooks/useActiveOrgId'
 import BookmarkToggleButton from '@/modules/bookmarks/components/BookmarkToggleButton'
 import { useToggleBookmarkMutation } from '@/modules/bookmarks/api/useToggleBookmarkMutation'
 
@@ -54,32 +55,58 @@ interface TestSetsViewProps {
 export default function TestSetsView({
   testId: propTestId,
   testName: propTestName,
-  orgId,
+  orgId: propOrgId,
   userRole = UserRole.ORGANIZATION,
   readOnly = false,
   onBack,
   onTakeTestSet,
 }: TestSetsViewProps) {
   const { testId: routeTestId } = useParams<{ testId: string }>()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const routeState = (location.state as {
+    testName?: string
+    readOnly?: boolean
+    orgId?: string
+    userRole?: UserRoleType
+  } | null) ?? {}
+
+  const {
+    orgId: resolvedOrgId,
+    canManageTests,
+    isAdmin: isTenantAdmin,
+  } = useActiveOrgId(propOrgId ?? routeState.orgId)
+
   const resolvedTestId = propTestId || routeTestId
-  const displayName = propTestName || 'Test Details'
+  const displayName = propTestName || routeState.testName || 'Test Details'
+  const resolvedReadOnly = readOnly || Boolean(routeState.readOnly)
+  const resolvedRole = routeState.userRole ?? userRole
+  const handleBack = onBack ?? (() => navigate('/dashboard/tests'))
 
   const [currentPage, setCurrentPage] = useState(1)
   const offset = (currentPage - 1) * PAGE_SIZE
 
   useEffect(() => {
     setCurrentPage(1)
-  }, [resolvedTestId, orgId])
+  }, [resolvedTestId, resolvedOrgId])
 
   const {
-    data: testSets = [],
+    data: rawTestSets = [],
     isLoading,
     isError,
     error,
-  } = useTestSetList(resolvedTestId, { offset, limit: PAGE_SIZE }, orgId)
+  } = useTestSetList(resolvedTestId, { offset, limit: PAGE_SIZE }, resolvedOrgId)
 
-  const { data: totalCount = 0 } = useTestSetCount(resolvedTestId, undefined, orgId)
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
+  const testSets: TestSetItem[] = Array.isArray(rawTestSets)
+    ? rawTestSets
+    : Array.isArray((rawTestSets as any)?.data)
+      ? (rawTestSets as any).data
+      : []
+
+  const { data: totalCount = 0 } = useTestSetCount(resolvedTestId, undefined, resolvedOrgId)
+  const effectiveTotal = totalCount > 0 ? totalCount : testSets.length
+  const totalPages = Math.max(1, Math.ceil(effectiveTotal / PAGE_SIZE))
 
   const {
     createTestSet,
@@ -96,9 +123,9 @@ export default function TestSetsView({
 
   const [sessionData, setSessionData] = useState<any>(null)
 
-  const isStudent = userRole === UserRole.STUDENT
-  const isAdmin = userRole === UserRole.ADMIN || readOnly
-  const isOrgAuthor = userRole === UserRole.ORGANIZATION && !readOnly
+  const isStudent = resolvedRole === UserRole.STUDENT
+  const isAdmin = resolvedRole === UserRole.ADMIN || isTenantAdmin || resolvedReadOnly
+  const isOrgAuthor = (canManageTests || resolvedRole === UserRole.ORGANIZATION) && !isAdmin && !isStudent
 
   const handleToggleBookmark = (set: TestSetItem, target?: BookmarkTarget) => {
     const setId = set.set_id || (set as any).id
@@ -245,8 +272,8 @@ export default function TestSetsView({
       <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3 text-center p-4">
         <p className="text-sm font-semibold text-slate-800">No Test Selected</p>
         <p className="text-xs text-slate-500">Please select a valid test to inspect its test sets.</p>
-        {onBack && (
-          <Button variant="outline" size="sm" onClick={onBack} className="mt-2 text-xs">
+        {handleBack && (
+          <Button variant="outline" size="sm" onClick={handleBack} className="mt-2 text-xs">
             Go Back
           </Button>
         )}
@@ -276,7 +303,7 @@ export default function TestSetsView({
         <TestSetDetailsView
           testId={resolvedTestId}
           testSetId={selectedSetForDetails.set_id}
-          orgId={orgId}
+          orgId={resolvedOrgId}
           initialTestSet={selectedSetForDetails}
           testName={displayName}
           readOnly={!isOrgAuthor}
@@ -338,12 +365,12 @@ export default function TestSetsView({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            {onBack && (
+            {handleBack && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={onBack}
+                onClick={handleBack}
                 className="h-8 w-8 p-0 rounded-xl text-slate-500 hover:text-slate-900 cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -354,7 +381,7 @@ export default function TestSetsView({
               variant="secondary"
               className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 rounded-lg px-2 border border-indigo-100"
             >
-              {totalCount} {totalCount === 1 ? 'Set' : 'Sets'}
+              {effectiveTotal} {effectiveTotal === 1 ? 'Set' : 'Sets'}
             </Badge>
             {isAdmin && (
               <Badge variant="outline" className="text-[10px] font-bold bg-amber-50 text-amber-800 border-amber-200">
