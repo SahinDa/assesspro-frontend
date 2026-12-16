@@ -35,6 +35,8 @@ export default function TestAttemptsView({
   const [selectedSetId, setSelectedSetId] = useState<string>('ALL')
   const [sortOrder, setSortOrder] = useState<SortOrder>('date_desc')
 
+  const attemptsBasePath = isOrg ? '/dashboard/attempts' : '/student/attempts'
+  
   const { data: historyResponse, isLoading, isError } = useHistory(undefined, orgId)
 
   const attempts: AttemptSummaryItem[] = useMemo(() => {
@@ -155,7 +157,7 @@ export default function TestAttemptsView({
         attempt={activeAttempt}
         questions={[]}
         isOrg={isOrg}
-        onBack={() => navigate('/dashboard/attempts')}
+        onBack={() => navigate(attemptsBasePath)}
       />
     )
   }
@@ -211,7 +213,7 @@ export default function TestAttemptsView({
               item={item}
               isOrg={isOrg}
               onInspect={() =>
-                navigate(`/dashboard/attempts/${item.attempt_id}`, {
+                navigate(`${attemptsBasePath}/${item.attempt_id}`, {
                   state: { attemptSummary: item },
                 })
               }
