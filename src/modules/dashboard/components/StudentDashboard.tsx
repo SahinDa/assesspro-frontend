@@ -16,207 +16,79 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-
-// 1. Clean Backend Data Contracts (Single GET /dashboard/student payload)
-export interface LiveContestBanner {
-  contestId: string
-  title: string
-  status: 'LIVE' | 'UPCOMING'
-  timeLabel: string
-  durationMinutes: number
-  totalQuestions: number
-  negativeMarking: number
-}
-
-export interface StudentKpis {
-  orgRank: number | null
-  totalStudents: number
-  topPercentile: number
-  avgAccuracy: number
-  accuracyDelta: number
-  completedSets: number
-  totalAvailableSets: number
-  activeTestsCount: number
-  planName: string
-  quotaUsed: number
-  quotaLimit: number | null // null or -1 = Unlimited, > 0 = Capped, 0 = Org Seat
-}
-
-export interface ActiveTestProgress {
-  testId: string
-  testTitle: string
-  completedSets: number
-  totalSets: number
-  avgAccuracy?: number
-  nextSetTitle?: string
-}
-
-export interface RecommendedTestSet {
-  testId: string
-  testTitle: string
-  setId: string
-  setName: string
-  durationMinutes: number
-  totalQuestions: number
-}
-
-export interface TestAccuracyStat {
-  testId: string
-  testTitle: string
-  accuracy: number
-  attemptsCount: number
-}
-
-export interface RecentResultSummary {
-  attemptId: string
-  testId?: string
-  testTitle?: string
-  setId?: string
-  setName: string
-  mode?: 'PRACTICE' | 'CONTEST'
-  score: number
-  maxScore: number
-  accuracy: number
-  attemptNumber: number
-  officialRank?: string | null
-  date: string
-}
-
-export interface StudentDashboardData {
-  liveTest?: LiveContestBanner | null
-  kpis: StudentKpis
-  tests: ActiveTestProgress[]
-  recommendedSets: RecommendedTestSet[]
-  testAccuracies: TestAccuracyStat[]
-  recentResults: RecentResultSummary[]
-}
-
-export const DEMO_STUDENT_DATA: StudentDashboardData = {
-  liveTest: null, // Renders nothing when no contest is active/upcoming
-  kpis: {
-    orgRank: 14,
-    totalStudents: 420,
-    topPercentile: 3.3,
-    avgAccuracy: 78.4,
-    accuracyDelta: 4.2,
-    completedSets: 14,
-    totalAvailableSets: 24,
-    activeTestsCount: 4,
-    planName: 'Pro Plan',
-    quotaUsed: 14,
-    quotaLimit: null,
-  },
-  tests: [
-    {
-      testId: 'test-gk-01',
-      testTitle: 'General Knowledge',
-      completedSets: 4,
-      totalSets: 6,
-      nextSetTitle: 'India General Knowledge Quiz - 5',
-    },
-    {
-      testId: 'test-apt-01',
-      testTitle: 'Aptitude & Reasoning',
-      completedSets: 3,
-      totalSets: 5,
-      nextSetTitle: 'Quantitative & Logical Reasoning Set 04',
-    },
-    {
-      testId: 'test-cn-01',
-      testTitle: 'Computer Networks & OS',
-      completedSets: 5,
-      totalSets: 5,
-      avgAccuracy: 86.5,
-    },
-  ],
-  testAccuracies: [
-    { testId: 'test-gk-01', testTitle: 'General Knowledge', accuracy: 48, attemptsCount: 4 },
-    { testId: 'test-apt-01', testTitle: 'Aptitude & Reasoning', accuracy: 67, attemptsCount: 3 },
-    { testId: 'test-dbms-01', testTitle: 'Database Management', accuracy: 79, attemptsCount: 3 },
-    { testId: 'test-cn-01', testTitle: 'Computer Networks & OS', accuracy: 87, attemptsCount: 5 },
-  ],
-  recommendedSets: [
-    {
-      testId: 'test-gk-01',
-      testTitle: 'General Knowledge',
-      setId: 'set-gk-05',
-      setName: 'India General Knowledge Quiz - 5',
-      durationMinutes: 30,
-      totalQuestions: 25,
-    },
-    {
-      testId: 'test-apt-01',
-      testTitle: 'Aptitude & Reasoning',
-      setId: 'set-apt-04',
-      setName: 'Quantitative & Logical Reasoning Set 04',
-      durationMinutes: 45,
-      totalQuestions: 40,
-    },
-    {
-      testId: 'test-cn-01',
-      testTitle: 'Computer Networks & OS',
-      setId: 'set-cn-06',
-      setName: 'Process Synchronization & Deadlocks',
-      durationMinutes: 40,
-      totalQuestions: 30,
-    },
-  ],
-  recentResults: [
-    {
-      attemptId: 'att-103',
-      setName: 'All-India Full Length Contest 03',
-      mode: 'CONTEST',
-      score: 76.5,
-      maxScore: 100,
-      accuracy: 77,
-      attemptNumber: 1,
-      officialRank: '#14',
-      date: '14 Dec 2026',
-    },
-    {
-      attemptId: 'att-102',
-      testId: 'test-gk-01',
-      testTitle: 'General Knowledge',
-      setId: 'set-gk-04',
-      setName: 'India General Knowledge Quiz - 4',
-      mode: 'PRACTICE',
-      score: 12.5,
-      maxScore: 25,
-      accuracy: 50,
-      attemptNumber: 1,
-      officialRank: null,
-      date: '12 Dec 2026',
-    },
-    {
-      attemptId: 'att-101',
-      testId: 'test-cn-01',
-      testTitle: 'Computer Networks & OS',
-      setId: 'set-cn-05',
-      setName: 'TCP/IP & Routing Protocols',
-      mode: 'PRACTICE',
-      score: 44,
-      maxScore: 50,
-      accuracy: 88,
-      attemptNumber: 1,
-      officialRank: null,
-      date: '09 Dec 2026',
-    },
-  ],
-}
+import { useStudentOverviewQuery } from '../api/useDashboardQueries'
+import type { StudentOverviewResponse } from '../types/dashboard.types'
 
 interface StudentDashboardProps {
-  data?: StudentDashboardData
+  data?: StudentOverviewResponse
   onStartContest?: (contestId: string) => void
   onStartTestSet?: (testId: string, setId: string) => void
 }
 
+function StudentDashboardSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-28 rounded-2xl border border-slate-200/80 bg-white p-5 space-y-3">
+            <div className="h-3 w-24 rounded bg-slate-200" />
+            <div className="h-7 w-20 rounded bg-slate-200" />
+            <div className="h-3 w-32 rounded bg-slate-100" />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 h-80 rounded-2xl border border-slate-200/80 bg-white" />
+        <div className="h-80 rounded-2xl border border-slate-200/80 bg-white" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 h-72 rounded-2xl border border-slate-200/80 bg-white" />
+        <div className="h-72 rounded-2xl border border-slate-200/80 bg-white" />
+      </div>
+    </div>
+  )
+}
+
 export function StudentDashboard({
-  data = DEMO_STUDENT_DATA,
+  data: propData,
   onStartContest,
   onStartTestSet,
 }: StudentDashboardProps) {
   const navigate = useNavigate()
-  const { liveTest, kpis, tests, recommendedSets, testAccuracies, recentResults } = data
+  const {
+    data: queryData,
+    isLoading,
+    isError,
+    refetch,
+  } = useStudentOverviewQuery({ enabled: !propData })
+
+  const overview = propData ?? queryData
+
+  if (!propData && isLoading) {
+    return <StudentDashboardSkeleton />
+  }
+
+  if (!propData && (isError || !overview)) {
+    return (
+      <Card className="rounded-2xl border-slate-200/80 shadow-xs bg-white p-8 text-center space-y-3">
+        <p className="text-sm font-bold text-slate-900">Unable to load student overview</p>
+        <p className="text-xs text-slate-500">
+          Please check your active organization and try again.
+        </p>
+        <Button
+          size="sm"
+          onClick={() => refetch()}
+          className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold cursor-pointer"
+        >
+          Retry
+        </Button>
+      </Card>
+    )
+  }
+
+  if (!overview) return null
+
+  const { liveTest, kpis, tests, recommendedSets, testAccuracies, recentResults } = overview
 
   const isUnlimitedQuota = kpis.quotaLimit === null || kpis.quotaLimit === -1
   const hasFiniteQuota = typeof kpis.quotaLimit === 'number' && kpis.quotaLimit > 0
@@ -234,7 +106,7 @@ export function StudentDashboard({
       sub:
         kpis.orgRank && kpis.totalStudents > 0
           ? `Top ${kpis.topPercentile}% of ${kpis.totalStudents} Students`
-          : 'Complete a contest to rank',
+          : 'Complete a test to rank',
       subCls: 'text-slate-500',
       progress: undefined as number | undefined,
       icon: Trophy,
