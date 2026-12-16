@@ -56,7 +56,7 @@ export default function TestSetsView({
   testId: propTestId,
   testName: propTestName,
   orgId: propOrgId,
-  userRole = UserRole.ORGANIZATION,
+  userRole,
   readOnly = false,
   onBack,
   onTakeTestSet,
@@ -81,8 +81,23 @@ export default function TestSetsView({
   const resolvedTestId = propTestId || routeTestId
   const displayName = propTestName || routeState.testName || 'Test Details'
   const resolvedReadOnly = readOnly || Boolean(routeState.readOnly)
-  const resolvedRole = routeState.userRole ?? userRole
-  const handleBack = onBack ?? (() => navigate('/dashboard/tests'))
+
+  const isStudentRoute = location.pathname.startsWith('/student')
+  const resolvedRole =
+    routeState.userRole ??
+    userRole ??
+    (isStudentRoute ? UserRole.STUDENT : UserRole.ORGANIZATION)
+
+  const isStudent = resolvedRole === UserRole.STUDENT || isStudentRoute
+  const isAdmin =
+    !isStudent && (resolvedRole === UserRole.ADMIN || isTenantAdmin || resolvedReadOnly)
+  const isOrgAuthor =
+    !isStudent &&
+    !isAdmin &&
+    (canManageTests || resolvedRole === UserRole.ORGANIZATION)
+
+  const handleBack =
+    onBack ?? (() => navigate(isStudent ? '/student/tests' : '/dashboard/tests'))
 
   const [currentPage, setCurrentPage] = useState(1)
   const offset = (currentPage - 1) * PAGE_SIZE
@@ -122,10 +137,6 @@ export default function TestSetsView({
   } = useToggleBookmarkMutation()
 
   const [sessionData, setSessionData] = useState<any>(null)
-
-  const isStudent = resolvedRole === UserRole.STUDENT
-  const isAdmin = resolvedRole === UserRole.ADMIN || isTenantAdmin || resolvedReadOnly
-  const isOrgAuthor = (canManageTests || resolvedRole === UserRole.ORGANIZATION) && !isAdmin && !isStudent
 
   const handleToggleBookmark = (set: TestSetItem, target?: BookmarkTarget) => {
     const setId = set.set_id || (set as any).id
@@ -442,10 +453,10 @@ export default function TestSetsView({
         </div>
       ) : (
         <>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {testSets.map((set, index) => {
-            const setId = set.set_id || (set as any).id || (set as any)._id
-            const isSetLoading = loadingEditSetId === setId
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {testSets.map((set, index) => {
+              const setId = set.set_id || (set as any).id || (set as any)._id
+              const isSetLoading = loadingEditSetId === setId
 
               return (
                 <Card
