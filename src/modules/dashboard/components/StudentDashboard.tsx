@@ -76,7 +76,7 @@ export function StudentDashboard({
   const handleStartRecommendedSet = (testId: string, testTitle: string, setId: string) => {
 
     if (isStartingAny) return
-    
+
     if (onStartTestSet) {
       onStartTestSet(testId, setId)
       return
@@ -227,9 +227,8 @@ export function StudentDashboard({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
-                className={`text-[10px] font-bold uppercase tracking-wider ${
-                  liveTest.status === 'LIVE' ? 'bg-indigo-600' : 'bg-amber-600'
-                }`}
+                className={`text-[10px] font-bold uppercase tracking-wider ${liveTest.status === 'LIVE' ? 'bg-indigo-600' : 'bg-amber-600'
+                  }`}
               >
                 {liveTest.status === 'LIVE' ? 'Live Contest' : 'Upcoming Contest'}
               </Badge>
@@ -264,9 +263,8 @@ export function StudentDashboard({
           <Card
             key={id}
             onClick={onClick}
-            className={`rounded-2xl border-slate-200/80 shadow-xs bg-white ${
-              onClick ? 'cursor-pointer hover:border-indigo-200 transition-colors' : ''
-            }`}
+            className={`rounded-2xl border-slate-200/80 shadow-xs bg-white ${onClick ? 'cursor-pointer hover:border-indigo-200 transition-colors' : ''
+              }`}
           >
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -336,11 +334,10 @@ export function StudentDashboard({
                       </div>
                       <Badge
                         variant="outline"
-                        className={`text-[10px] font-bold ${
-                          isCompleted
+                        className={`text-[10px] font-bold ${isCompleted
                             ? 'border-emerald-200 text-emerald-600 bg-emerald-50/50'
                             : 'border-slate-200 text-slate-600 bg-white'
-                        }`}
+                          }`}
                       >
                         {isCompleted ? 'Completed' : `${progress}%`}
                       </Badge>
@@ -405,7 +402,9 @@ export function StudentDashboard({
             <CardContent className="space-y-4">
               {testAccuracies.length === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
-                  Complete a test to see where you need the most practice.
+                  {kpis.completedSets === 0
+                    ? 'Complete a test to see where you need the most practice.'
+                    : 'Great job! No weak tests right now — all attempted tests are at 75% or above.'}
                 </p>
               ) : (
                 testAccuracies.slice(0, 4).map((item) => {
@@ -439,8 +438,8 @@ export function StudentDashboard({
               onClick={() =>
                 lowestAccuracyTest
                   ? navigate(`/student/tests/${lowestAccuracyTest.testId}`, {
-                      state: { testName: lowestAccuracyTest.testTitle },
-                    })
+                    state: { testName: lowestAccuracyTest.testTitle },
+                  })
                   : navigate('/student/tests')
               }
               className="w-full text-xs font-semibold rounded-xl border-slate-200 cursor-pointer"
