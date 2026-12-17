@@ -102,8 +102,7 @@ export interface OrgOverviewKpis {
     totalAvailableSets: number;
     activeTestsCount: number;
     planName: string;
-    quotaUsed: number;
-    quotaLimit: number | null;
+    planValidTill: string | null;
   }
   
   export interface ActiveTestProgress {
