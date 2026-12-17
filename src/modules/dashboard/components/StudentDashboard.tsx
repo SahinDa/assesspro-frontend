@@ -72,7 +72,11 @@ export function StudentDashboard({
     refetch,
   } = useStudentOverviewQuery({ enabled: !propData })
 
+  const isStartingAny = Boolean(startingSetId) || startAttempt.isPending;
   const handleStartRecommendedSet = (testId: string, testTitle: string, setId: string) => {
+
+    if (isStartingAny) return
+    
     if (onStartTestSet) {
       onStartTestSet(testId, setId)
       return
@@ -240,7 +244,7 @@ export function StudentDashboard({
             </p>
           </div>
           <Button
-            disabled={liveTest.status !== 'LIVE'}
+            disabled={liveTest.status !== 'LIVE' || isStartingAny}
             onClick={() =>
               onStartContest
                 ? onStartContest(liveTest.contestId)
@@ -481,7 +485,7 @@ export function StudentDashboard({
                   </div>
                   <Button
                     size="sm"
-                    disabled={startingSetId === set.setId}
+                    disabled={isStartingAny}
                     onClick={() => handleStartRecommendedSet(set.testId, set.testTitle, set.setId)}
                     className="h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
                   >
