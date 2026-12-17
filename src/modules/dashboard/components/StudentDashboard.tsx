@@ -104,6 +104,7 @@ export function StudentDashboard({
         positiveMarks={sessionData?.testsetDetails?.positive_marking_value}
         isNegativeMarking={sessionData?.testsetDetails?.is_negative_marking}
         negativeMarks={sessionData?.testsetDetails?.negative_score_value}
+        exitLabel="Back to Dashboard"
         onExit={() => {
           setSessionData(null)
           setActiveTestTitle('')
