@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   PlayCircle,
@@ -11,6 +12,7 @@ import {
   RotateCcw,
   CheckCircle2,
   Sparkles,
+  Loader2,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -18,6 +20,8 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { useStudentOverviewQuery } from '../api/useDashboardQueries'
 import type { StudentOverviewResponse } from '../types/dashboard.types'
+import { useAttemptMutations } from '@/modules/tests/api/useAttemptMutations'
+import TestRunnerView from '@/modules/tests/views/TestRunnerView'
 
 interface StudentDashboardProps {
   data?: StudentOverviewResponse
@@ -55,12 +59,59 @@ export function StudentDashboard({
   onStartTestSet,
 }: StudentDashboardProps) {
   const navigate = useNavigate()
+  const { startAttempt } = useAttemptMutations()
+
+  const [sessionData, setSessionData] = useState<any>(null)
+  const [activeTestTitle, setActiveTestTitle] = useState<string>('')
+  const [startingSetId, setStartingSetId] = useState<string | null>(null)
+
   const {
     data: queryData,
     isLoading,
     isError,
     refetch,
   } = useStudentOverviewQuery({ enabled: !propData })
+
+  const handleStartRecommendedSet = (testId: string, testTitle: string, setId: string) => {
+    if (onStartTestSet) {
+      onStartTestSet(testId, setId)
+      return
+    }
+
+    setStartingSetId(setId)
+    startAttempt.mutate(
+      { test_id: testId, testset_id: setId },
+      {
+        onSuccess: (res) => {
+          setActiveTestTitle(testTitle)
+          setSessionData(res.data)
+        },
+        onSettled: () => {
+          setStartingSetId(null)
+        },
+      }
+    )
+  }
+
+  if (sessionData) {
+    return (
+      <TestRunnerView
+        attemptId={sessionData.attempt_id}
+        questions={sessionData.testsetDetails?.questions || []}
+        timerMinutes={sessionData.timer_minutes || sessionData.testsetDetails?.timer_minutes}
+        testName={activeTestTitle}
+        setName={sessionData.testsetDetails?.name}
+        positiveMarks={sessionData?.testsetDetails?.positive_marking_value}
+        isNegativeMarking={sessionData?.testsetDetails?.is_negative_marking}
+        negativeMarks={sessionData?.testsetDetails?.negative_score_value}
+        onExit={() => {
+          setSessionData(null)
+          setActiveTestTitle('')
+          refetch()
+        }}
+      />
+    )
+  }
 
   const overview = propData ?? queryData
 
@@ -429,16 +480,19 @@ export function StudentDashboard({
                   </div>
                   <Button
                     size="sm"
-                    onClick={() =>
-                      onStartTestSet
-                        ? onStartTestSet(set.testId, set.setId)
-                        : navigate(`/student/tests/${set.testId}`, {
-                            state: { testName: set.testTitle },
-                          })
-                    }
-                    className="h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 shrink-0 cursor-pointer"
+                    disabled={startingSetId === set.setId}
+                    onClick={() => handleStartRecommendedSet(set.testId, set.testTitle, set.setId)}
+                    className="h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
                   >
-                    <PlayCircle className="h-3.5 w-3.5" /> Start
+                    {startingSetId === set.setId ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Starting...
+                      </>
+                    ) : (
+                      <>
+                        <PlayCircle className="h-3.5 w-3.5" /> Start
+                      </>
+                    )}
                   </Button>
                 </div>
               ))
