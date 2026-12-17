@@ -60,6 +60,7 @@ export interface TestRunnerProps {
   negativeMarks?: number
   isNegativeMarking?: boolean
   isPreview?: boolean
+  exitLabel?: string
   onExit: () => void
   onSubmitAttempt?: (payload: {
     attemptId?: string
@@ -111,6 +112,7 @@ export default function TestRunnerView({
   negativeMarks = 0,
   isNegativeMarking = false,
   isPreview = false,
+  exitLabel = 'Back to Test Sets',
   onExit,
   onSubmitAttempt,
 }: TestRunnerProps) {
@@ -637,7 +639,7 @@ export default function TestRunnerView({
                 onClick={onExit}
                 className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold h-10 px-6 cursor-pointer"
               >
-                Back to Test Sets
+                {exitLabel}
               </Button>
             </div>
           </div>
