@@ -146,13 +146,7 @@ export function StudentDashboard({
 
   const { liveTest, kpis, tests, recommendedSets, testAccuracies, recentResults } = overview
 
-  const isUnlimitedQuota = kpis.quotaLimit === null || kpis.quotaLimit === -1
-  const hasFiniteQuota = typeof kpis.quotaLimit === 'number' && kpis.quotaLimit > 0
-  const remainingQuota = hasFiniteQuota ? kpis.quotaLimit! - kpis.quotaUsed : Infinity
-  const isLowQuota = hasFiniteQuota && remainingQuota <= 2
-  const quotaPercent = hasFiniteQuota
-    ? Math.min(100, Number(((kpis.quotaUsed / kpis.quotaLimit!) * 100).toFixed(1)))
-    : undefined
+  
 
   const kpiCards = [
     {
@@ -202,17 +196,13 @@ export function StudentDashboard({
       id: 'plan',
       label: 'Current Plan',
       value: kpis.planName || 'Free Tier',
-      sub: isUnlimitedQuota
-        ? 'Unlimited TestSets • Active'
-        : hasFiniteQuota
-          ? isLowQuota
-            ? `${kpis.quotaUsed} / ${kpis.quotaLimit} used • ${remainingQuota} left`
-            : `${kpis.quotaUsed} / ${kpis.quotaLimit} TestSets used`
-          : 'Organization seat access',
-      subCls: isLowQuota ? 'text-amber-600 font-medium' : 'text-slate-500',
-      progress: quotaPercent,
+      sub: kpis.planValidTill
+        ? `Valid till ${kpis.planValidTill}`
+        : 'No active subscription',
+        subCls: 'text-slate-500',
+      progress: undefined as number | undefined,
       icon: CreditCard,
-      iconCls: isLowQuota ? 'text-amber-600 bg-amber-50' : 'text-purple-600 bg-purple-50',
+      iconCls: 'text-purple-600 bg-purple-50',
       onClick: () => navigate('/student/plans'),
     },
   ]
