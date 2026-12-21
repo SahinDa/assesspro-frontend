@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { 
   LayoutDashboard, FolderKanban, Trophy, CreditCard, 
   Building2, Users2, ShieldCheck, Settings, LogOut,Bookmark,
-  Layers, BarChart3,Bell,Receipt,History,
+  Layers, BarChart3,Bell,Receipt,History,Swords,
 } from 'lucide-react'
 import { UserRole, type UserRoleType } from '@/config/enums'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,7 @@ export function Sidebar({ role }: SidebarProps) {
     ? [
         { label: 'Dashboard', path: '/dashboard/organization', icon: LayoutDashboard },
         { label: 'Tests', path: '/dashboard/tests', icon: FolderKanban },
+        { label: 'Contests', path: '/dashboard/contests', icon: Swords }, 
         { label: 'History', path: '/dashboard/attempts', icon: History },
         { label: 'Students', path: '/dashboard/students', icon: Users2 },
         { label: 'Bookmarks', path: '/dashboard/bookmarks', icon: Bookmark },
@@ -41,6 +42,7 @@ export function Sidebar({ role }: SidebarProps) {
     : [
         { label: 'My Dashboard', path: '/student/dashboard', icon: LayoutDashboard },
         { label: 'Tests', path: '/student/tests', icon: FolderKanban},
+        { label: 'Contests', path: '/student/contests', icon: Swords },
         { label: 'History', path: '/student/attempts', icon: History },
         { label: 'Bookmarks', path: '/student/bookmarks', icon: Bookmark },
         { label: 'Leaderboards', path: '/student/leaderboards', icon: Trophy },

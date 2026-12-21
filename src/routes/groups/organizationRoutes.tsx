@@ -11,6 +11,7 @@ const LeaderboardView = lazy(() => import('@/modules/leaderboards/views/Leaderbo
 const NotificationsView = lazy(() => import('@/modules/notifications/views/NotificationsView'));
 const TestAttemptsView = lazy(() => import('@/modules/attempts/views/TestAttemptsView'));
 const TestSetsView = lazy(() => import('@/modules/tests/views/TestSetsView'));
+const ContestsView = lazy(() => import('@/modules/contests/views/ContestsView'));
 
 // Subscriptions module exports
 const PlansView = lazy(() =>
@@ -26,6 +27,8 @@ export const organizationRoutes = (
     <Route path="organization" element={<DashboardView role={UserRole.ORGANIZATION} />} />
     <Route path="tests" element={<TestsView />} />
     <Route path="tests/:testId" element={<TestSetsView />} />
+    <Route path="contests" element={<ContestsView userRole={UserRole.ORGANIZATION} />} />
+    <Route path="contests/:contestId" element={<ContestsView userRole={UserRole.ORGANIZATION} />} />
     <Route path="students" element={<OrgStudentsView />} />
     <Route path="bookmarks" element={<BookmarksView />} />
     <Route path="leaderboards" element={<LeaderboardView />} />
