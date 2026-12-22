@@ -10,6 +10,7 @@ const NotificationsView = lazy(() => import('@/modules/notifications/views/Notif
 const TestsView = lazy(() => import('@/modules/tests/views/TestsView'));
 const TestSetsView = lazy(() => import('@/modules/tests/views/TestSetsView'));
 const TestAttemptsView = lazy(() => import('@/modules/attempts/views/TestAttemptsView'));
+const ContestsView = lazy(() => import('@/modules/contests/views/ContestsView'));
 
 const PlansView = lazy(() =>
   import('@/modules/subscriptions').then((m) => ({ default: m.PlansView }))
@@ -29,6 +30,8 @@ export const studentRoutes = (
     <Route path="transactions" element={<TransactionsView userRole={UserRole.STUDENT} />} />
     <Route path="tests" element={<TestsView />} />
     <Route path="tests/:testId" element={<TestSetsView userRole={UserRole.STUDENT} />} />
+    <Route path="contests" element={<ContestsView userRole={UserRole.STUDENT} />} />
+    <Route path="contests/:contestId" element={<ContestsView userRole={UserRole.STUDENT} />} />
     <Route path="attempts" element={<TestAttemptsView userRole={UserRole.STUDENT} />} />
     <Route path="attempts/:attemptId" element={<TestAttemptsView userRole={UserRole.STUDENT} />} />
   </Route>
