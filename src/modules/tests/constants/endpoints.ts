@@ -29,6 +29,7 @@ export const TEST_ENDPOINTS = {
   // ===============================
 
   START_ATTEMPT:'/attempts/start',
+  START_CONTEST_ATTEMPT: '/attempts/contest/start',
   SAVE_PROGRESS:(attemptId:string)=>`/attempts/${attemptId}/save-progress`,
   SUBMIT_ATTEMPT:(attemptId:string)=>`/attempts/${attemptId}/submit`,
   DISCONNECT_ATTEMPT:(attemptId:string)=>`/attempts/${attemptId}/disconnect`,

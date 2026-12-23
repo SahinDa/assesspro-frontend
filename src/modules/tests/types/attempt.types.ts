@@ -109,3 +109,30 @@ export interface RecordViolationResponse{
   max_allowed?:number,
   terminated?: boolean
 }
+
+export interface StartContestAttemptPayload {
+  contest_id: string
+  orgId: string
+}
+
+export interface BackendContestDetails {
+  contest_id: string
+  organization_id: string
+  set_id: string
+  title: string
+  description?: string
+  start_time: string
+  end_time: string
+  status: number
+  allowed_plan_ids?: string[]
+  set: BackendTestSetDetails
+}
+
+export interface StartContestAttemptResponseData {
+  attempt_id: string
+  start_time: string
+  end_time: string
+  timer_minutes: number
+  contestDetails: BackendContestDetails
+  message: string
+}
