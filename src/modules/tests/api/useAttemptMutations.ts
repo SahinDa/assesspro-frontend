@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import type {
   StartAttemptPayload,
   StartAttemptResponseData,
+  StartContestAttemptPayload,
+  StartContestAttemptResponseData,
   SaveProgressPayload,
   SaveProgressResponse,
   SubmitAttemptPayload,
@@ -128,8 +130,35 @@ export function useAttemptMutations() {
     },
   });
 
+  // Initialize and start a contest attempt session
+  const startContestAttempt = useMutation<
+    ApiResponse<StartContestAttemptResponseData>,
+    Error,
+    Omit<StartContestAttemptPayload, 'orgId'> & { orgId?: string }
+  >({
+    mutationKey: ATTEMPT_MUTATION_KEYS.startContest(),
+    mutationFn: (payload) => {
+      const activeOrgId = payload.orgId || orgId;
+      if (!activeOrgId) {
+        throw new Error('Organization context is missing for this contest attempt.');
+      }
+      if (!payload.contest_id) {
+        throw new Error('Valid contest_id is required to start a contest attempt.');
+      }
+
+      return attemptService.startContestAttempt({
+        contest_id: payload.contest_id,
+        orgId: activeOrgId,
+      });
+    },
+    onError: (error) => {
+      showError(error, 'Failed to start contest attempt');
+    },
+  });
+
   return {
     startAttempt,
+    startContestAttempt,
     saveProgress,
     submitAttempt,
     disconnectAttempt,
