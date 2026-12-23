@@ -1,6 +1,6 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { contestService } from '../services/contestService';
-import { CONTEST_QUERY_KEYS } from './contestKeys';
+import { CONTEST_QUERY_KEYS } from './contest.keys';
 import { useActiveOrgId } from '@/hooks/useActiveOrgId';
 import type {
   ContestListParams,
