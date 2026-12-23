@@ -10,6 +10,7 @@ import {
   ListChecks,
   UploadCloud,
   CheckCircle2,
+  Loader2,
 } from 'lucide-react'
 import {
   Dialog,
@@ -32,25 +33,56 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { CorrectAnswer, NegativeMarkingOption } from '@/config/enums'
+import {
+  ContestStatus,
+  CorrectAnswer,
+  NegativeMarkingOption,
+} from '@/config/enums'
 import BulkQuestionModal from '@/modules/tests/components/BulkQuestionModal'
 import type { QuestionFormData } from '@/modules/tests/utils/testSetValidation'
-import {
-  type MockAllowedPlan,
-  type MockContestItem,
-  type MockContestQuestion,
-  type MockContestStatus,
-} from '../views/ContestsView'
+import type {
+  AllowedPlanSummary,
+  ContestDetails,
+  CreateContestDto,
+  CreateQuestionNestedDto,
+  UpdateContestDto,
+} from '../types/contest.types'
 
 interface ContestFormModalProps {
   isOpen: boolean
-  contest: MockContestItem | null
-  orgPlans: MockAllowedPlan[]
+  contest: ContestDetails | null
+  orgPlans: AllowedPlanSummary[]
+  isSubmitting?: boolean
   onClose: () => void
-  onSubmit: (data: MockContestItem) => void
+  onSubmit: (
+    data: Omit<CreateContestDto, 'organization_id'> | UpdateContestDto
+  ) => void
+}
+
+interface EditableQuestion extends CreateQuestionNestedDto {
+  question_id: string
 }
 
 type ModalTab = 'settings' | 'questions'
+
+const STATUS_KEY_TO_ENUM: Record<string, ContestStatus> = {
+  Draft: ContestStatus.DRAFT,
+  Published: ContestStatus.PUBLISHED,
+  Cancelled: ContestStatus.CANCELLED,
+}
+
+const ENUM_TO_STATUS_KEY: Record<ContestStatus, string> = {
+  [ContestStatus.DRAFT]: 'Draft',
+  [ContestStatus.PUBLISHED]: 'Published',
+  [ContestStatus.CANCELLED]: 'Cancelled',
+}
+
+const OPTION_KEYS = [
+  { key: 'option_a', label: 'A', value: CorrectAnswer.A },
+  { key: 'option_b', label: 'B', value: CorrectAnswer.B },
+  { key: 'option_c', label: 'C', value: CorrectAnswer.C },
+  { key: 'option_d', label: 'D', value: CorrectAnswer.D },
+] as const
 
 function toDatetimeLocal(iso?: string) {
   if (!iso) return ''
@@ -65,6 +97,7 @@ export default function ContestFormModal({
   isOpen,
   contest,
   orgPlans,
+  isSubmitting = false,
   onClose,
   onSubmit,
 }: ContestFormModalProps) {
@@ -77,7 +110,7 @@ export default function ContestFormModal({
   const [description, setDescription] = useState('')
   const [startTime, setStartTime] = useState('')
   const [endTime, setEndTime] = useState('')
-  const [status, setStatus] = useState<MockContestStatus>('DRAFT')
+  const [status, setStatus] = useState<ContestStatus>(ContestStatus.DRAFT)
   const [totalQuestions, setTotalQuestions] = useState(10)
   const [timerMinutes, setTimerMinutes] = useState(30)
   const [positiveMarks, setPositiveMarks] = useState(1)
@@ -86,16 +119,17 @@ export default function ContestFormModal({
     NegativeMarkingOption.ZERO
   )
   const [selectedPlanIds, setSelectedPlanIds] = useState<string[]>([])
-  const [questions, setQuestions] = useState<MockContestQuestion[]>([])
+  const [questions, setQuestions] = useState<EditableQuestion[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
     setError(null)
     setActiveTab('settings')
+
     if (contest) {
       setName(contest.set.name)
-      setDescription(contest.set.description)
+      setDescription(contest.set.description ?? '')
       setStartTime(toDatetimeLocal(contest.start_time))
       setEndTime(toDatetimeLocal(contest.end_time))
       setStatus(contest.status)
@@ -107,8 +141,18 @@ export default function ContestFormModal({
         (Number(contest.set.negative_score_value) as NegativeMarkingOption) ||
           NegativeMarkingOption.ZERO
       )
-      setSelectedPlanIds(contest.allowed_plan_ids || [])
-      setQuestions(contest.set.questions || [])
+      setSelectedPlanIds(contest.allowed_plan_ids ?? [])
+      setQuestions(
+        (contest.set.questions ?? []).map((q) => ({
+          question_id: q.question_id,
+          question_text: q.question_text,
+          option_a: q.option_a,
+          option_b: q.option_b,
+          option_c: q.option_c,
+          option_d: q.option_d,
+          correct_answer: q.correct_answer ?? CorrectAnswer.A,
+        }))
+      )
     } else {
       const now = new Date()
       const twoHoursLater = new Date(now.getTime() + 2 * 60 * 60 * 1000)
@@ -116,7 +160,7 @@ export default function ContestFormModal({
       setDescription('')
       setStartTime(toDatetimeLocal(now.toISOString()))
       setEndTime(toDatetimeLocal(twoHoursLater.toISOString()))
-      setStatus('DRAFT')
+      setStatus(ContestStatus.DRAFT)
       setTotalQuestions(10)
       setTimerMinutes(30)
       setPositiveMarks(1)
@@ -129,7 +173,8 @@ export default function ContestFormModal({
 
   const questionsCount = questions.length
   const totalRequired = totalQuestions || 0
-  const isQuestionsComplete = totalRequired > 0 && questionsCount === totalRequired
+  const isQuestionsComplete =
+    totalRequired > 0 && questionsCount === totalRequired
   const questionsRemaining = Math.max(0, totalRequired - questionsCount)
 
   const togglePlan = (planId: string) => {
@@ -157,10 +202,7 @@ export default function ContestFormModal({
     setError(null)
   }
 
-  const updateQuestion = (
-    idx: number,
-    patch: Partial<MockContestQuestion>
-  ) => {
+  const updateQuestion = (idx: number, patch: Partial<EditableQuestion>) => {
     setQuestions((prev) =>
       prev.map((q, i) => (i === idx ? { ...q, ...patch } : q))
     )
@@ -171,7 +213,7 @@ export default function ContestFormModal({
   }
 
   const handleBulkImport = (importedQuestions: QuestionFormData[]) => {
-    const mapped: MockContestQuestion[] = importedQuestions.map((q, i) => ({
+    const mapped: EditableQuestion[] = importedQuestions.map((q, i) => ({
       question_id: `q-${Date.now()}-${i}`,
       question_text: q.question_text,
       option_a: q.option_a,
@@ -210,47 +252,40 @@ export default function ContestFormModal({
       return
     }
 
-    const allowedPlans = orgPlans.filter((p) =>
-      selectedPlanIds.includes(p.plan_id)
-    )
-
-    onSubmit({
-      contest_id: contest?.contest_id || `c-${Date.now()}`,
+    const basePayload = {
+      name: name.trim(),
+      description: description.trim() || undefined,
+      total_questions: totalRequired,
+      timer_minutes: Number(timerMinutes) || 30,
+      positive_marking_value: Number(positiveMarks) || 1,
+      is_negative_marking: isNegativeMarking,
+      negative_score_value: isNegativeMarking ? negativeScore : undefined,
       start_time: start.toISOString(),
       end_time: end.toISOString(),
-      status,
       allowed_plan_ids: selectedPlanIds,
-      allowed_plans: allowedPlans,
-      set: {
-        set_id: contest?.set.set_id || `s-${Date.now()}`,
-        name: name.trim(),
-        description: description.trim(),
-        total_questions: totalRequired,
-        timer_minutes: Number(timerMinutes) || 30,
-        positive_marking_value: Number(positiveMarks) || 1,
-        is_negative_marking: isNegativeMarking,
-        negative_score_value: isNegativeMarking
-          ? String(negativeScore)
-          : undefined,
-        questions,
-      },
-    })
+      questions: questions.map((q) => ({
+        question_text: q.question_text.trim(),
+        option_a: q.option_a.trim(),
+        option_b: q.option_b.trim(),
+        option_c: q.option_c.trim(),
+        option_d: q.option_d.trim(),
+        correct_answer: q.correct_answer,
+      })),
+    }
+
+    onSubmit(isEdit ? { ...basePayload, status } : basePayload)
   }
 
   const visiblePlans = orgPlans.filter(
     (p) => p.is_active || selectedPlanIds.includes(p.plan_id)
   )
 
-  const optionKeys = [
-    { key: 'option_a' as const, label: 'A', value: CorrectAnswer.A },
-    { key: 'option_b' as const, label: 'B', value: CorrectAnswer.B },
-    { key: 'option_c' as const, label: 'C', value: CorrectAnswer.C },
-    { key: 'option_d' as const, label: 'D', value: CorrectAnswer.D },
-  ]
-
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Dialog
+        open={isOpen}
+        onOpenChange={(open) => !open && !isSubmitting && onClose()}
+      >
         <DialogContent className="sm:max-w-[660px] max-h-[90vh] flex flex-col rounded-2xl bg-white p-6 shadow-xl border-slate-200 overflow-hidden">
           <DialogHeader className="space-y-1 shrink-0">
             <DialogTitle className="text-base font-bold text-slate-900">
@@ -267,7 +302,6 @@ export default function ContestFormModal({
             onSubmit={handleSubmit}
             className="flex flex-col flex-1 overflow-hidden space-y-4 pt-2"
           >
-            {/* Segmented Tabs */}
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -305,9 +339,14 @@ export default function ContestFormModal({
 
               {activeTab === 'settings' ? (
                 <div className="space-y-4">
-                  {/* Core Info */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2 space-y-1.5">
+                    <div
+                      className={
+                        isEdit
+                          ? 'sm:col-span-2 space-y-1.5'
+                          : 'sm:col-span-3 space-y-1.5'
+                      }
+                    >
                       <Label className="text-xs font-semibold text-slate-700">
                         Contest Title <span className="text-rose-500">*</span>
                       </Label>
@@ -319,23 +358,30 @@ export default function ContestFormModal({
                       />
                     </div>
 
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Status
-                      </Label>
-                      <Select
-                        value={status}
-                        onValueChange={(v) => setStatus(v as MockContestStatus)}
-                      >
-                        <SelectTrigger className="rounded-xl text-xs bg-white h-10 border-slate-200">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-xl text-xs">
-                          <SelectItem value="DRAFT">Draft</SelectItem>
-                          <SelectItem value="PUBLISHED">Published</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {isEdit && (
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-slate-700">
+                          Status
+                        </Label>
+                        <Select
+                          value={ENUM_TO_STATUS_KEY[status]}
+                          onValueChange={(v) => {
+                            if (v && STATUS_KEY_TO_ENUM[v] !== undefined) {
+                              setStatus(STATUS_KEY_TO_ENUM[v])
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="rounded-xl text-xs bg-white h-10 border-slate-200">
+                            <SelectValue placeholder="Status" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl text-xs">
+                            <SelectItem value="Draft">Draft</SelectItem>
+                            <SelectItem value="Published">Published</SelectItem>
+                            <SelectItem value="Cancelled">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -354,7 +400,6 @@ export default function ContestFormModal({
                     />
                   </div>
 
-                  {/* Schedule */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
                     <div className="space-y-1.5">
                       <Label className="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
@@ -383,7 +428,6 @@ export default function ContestFormModal({
                     </div>
                   </div>
 
-                  {/* Settings Grid */}
                   <div className="grid grid-cols-3 gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-xs font-semibold text-slate-700">
@@ -391,7 +435,7 @@ export default function ContestFormModal({
                       </Label>
                       <Input
                         type="number"
-                        min={1}
+                        min={10}
                         max={100}
                         value={totalQuestions}
                         onChange={(e) =>
@@ -433,7 +477,6 @@ export default function ContestFormModal({
                     </div>
                   </div>
 
-                  {/* Negative Marking */}
                   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
@@ -498,7 +541,6 @@ export default function ContestFormModal({
                     )}
                   </div>
 
-                  {/* Allowed Plans Multi-Select */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
@@ -511,35 +553,42 @@ export default function ContestFormModal({
                           : `${selectedPlanIds.length} plan(s) selected`}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {visiblePlans.map((plan) => {
-                        const isSelected = selectedPlanIds.includes(
-                          plan.plan_id
-                        )
-                        return (
-                          <button
-                            key={plan.plan_id}
-                            type="button"
-                            onClick={() => togglePlan(plan.plan_id)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center gap-1.5 ${
-                              isSelected
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
-                            }`}
-                          >
-                            <span>{plan.name}</span>
-                            {!plan.is_active && (
-                              <Badge
-                                variant="outline"
-                                className="text-[9px] py-0 px-1 bg-amber-50 text-amber-700 border-amber-200"
-                              >
-                                Retired
-                              </Badge>
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
+                    {visiblePlans.length === 0 ? (
+                      <p className="text-[11px] text-slate-500 italic">
+                        No subscription plans available. Contest will be open to
+                        all enrolled students.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {visiblePlans.map((plan) => {
+                          const isSelected = selectedPlanIds.includes(
+                            plan.plan_id
+                          )
+                          return (
+                            <button
+                              key={plan.plan_id}
+                              type="button"
+                              onClick={() => togglePlan(plan.plan_id)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer flex items-center gap-1.5 ${
+                                isSelected
+                                  ? 'bg-indigo-600 text-white border-indigo-600'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                              }`}
+                            >
+                              <span>{plan.name}</span>
+                              {!plan.is_active && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[9px] py-0 px-1 bg-amber-50 text-amber-700 border-amber-200"
+                                >
+                                  Retired
+                                </Badge>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
@@ -648,7 +697,7 @@ export default function ContestFormModal({
                           />
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {optionKeys.map((opt) => {
+                            {OPTION_KEYS.map((opt) => {
                               const isSelected = q.correct_answer === opt.value
                               return (
                                 <div
@@ -706,6 +755,7 @@ export default function ContestFormModal({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isSubmitting}
                 onClick={onClose}
                 className="rounded-xl text-xs border-slate-200 h-9 cursor-pointer"
               >
@@ -716,9 +766,15 @@ export default function ContestFormModal({
                 <Button
                   type="submit"
                   size="sm"
+                  disabled={isSubmitting}
                   className="rounded-xl text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold h-9 px-4 gap-1.5 shadow-xs cursor-pointer"
                 >
-                  {isEdit ? (
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {isEdit ? 'Saving...' : 'Creating...'}
+                    </>
+                  ) : isEdit ? (
                     <>
                       <Check className="h-3.5 w-3.5" /> Save Contest Changes
                     </>
