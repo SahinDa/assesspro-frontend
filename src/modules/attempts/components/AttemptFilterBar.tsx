@@ -29,6 +29,7 @@ interface AttemptFilterBarProps {
   selectedSetId: string
   availableSets: Array<{ id: string; name: string }>
   sortOrder: SortOrder
+  isContest?: boolean
   onTestChange: (val: string) => void
   onSetChange: (val: string) => void
   onSortChange: (val: SortOrder) => void
@@ -40,17 +41,19 @@ export default function AttemptFilterBar({
   selectedSetId,
   availableSets,
   sortOrder,
+  isContest = false,
   onTestChange,
   onSetChange,
   onSortChange,
 }: AttemptFilterBarProps) {
   const isSpecificTestSelected = selectedTestId !== 'ALL'
+  const allLabel = isContest ? 'All Contests' : 'All Tests'
 
   // Resolve human-readable labels from IDs
   const selectedTestTitle =
     selectedTestId === 'ALL'
-      ? 'All Tests'
-      : tests.find((t) => t.id === selectedTestId)?.title || 'All Tests'
+      ? allLabel
+      : tests.find((t) => t.id === selectedTestId)?.title || allLabel
 
   const selectedSetName =
     selectedSetId === 'ALL'
@@ -69,15 +72,15 @@ export default function AttemptFilterBar({
               <span>Filters:</span>
             </div>
 
-            {/* 1. Parent Test Dropdown */}
+            {/* 1. Parent Test / Contest Dropdown */}
             <Select value={selectedTestId} onValueChange={onTestChange}>
               <SelectTrigger className="w-[210px] h-8 text-xs rounded-xl border-slate-200 bg-slate-50/50">
-                <SelectValue placeholder="All Tests">
+                <SelectValue placeholder={allLabel}>
                   <span className="truncate">{selectedTestTitle}</span>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Tests</SelectItem>
+                <SelectItem value="ALL">{allLabel}</SelectItem>
                 {tests.map((test) => (
                   <SelectItem key={test.id} value={test.id}>
                     {test.title}
@@ -86,8 +89,8 @@ export default function AttemptFilterBar({
               </SelectContent>
             </Select>
 
-            {/* 2. Test Set Dropdown */}
-            {isSpecificTestSelected && (
+            {/* 2. Test Set Dropdown (Mock Tests only) */}
+            {!isContest && isSpecificTestSelected && (
               <Select value={selectedSetId} onValueChange={onSetChange}>
                 <SelectTrigger className="w-[210px] h-8 text-xs rounded-xl border-slate-200 bg-indigo-50/40 text-slate-900 animate-in fade-in zoom-in-95 duration-150">
                   <SelectValue placeholder="All Test Sets">
