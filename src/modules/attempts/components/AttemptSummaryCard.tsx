@@ -15,6 +15,8 @@ export default function AttemptSummaryCard({
   isOrg,
   onInspect,
 }: AttemptSummaryCardProps) {
+  const isContest = item.test_title === item.set_name
+
   const getInitials = (name?: string) => {
     if (!name) return 'ST'
     return name
@@ -81,8 +83,19 @@ export default function AttemptSummaryCard({
               {/* Test Set and Parent Test */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                 <span className="font-semibold text-slate-800">{item.set_name}</span>
-                <span className="text-slate-300">•</span>
-                <span className="text-slate-500 font-medium text-[11px]">{item.test_title}</span>
+                {isContest ? (
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] font-semibold bg-purple-50 text-purple-700 border-purple-200 py-0"
+                  >
+                    Contest
+                  </Badge>
+                ) : (
+                  <>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-500 font-medium text-[11px]">{item.test_title}</span>
+                  </>
+                )}
               </div>
 
               {/* Badges & Timeline Metadata */}
@@ -120,9 +133,13 @@ export default function AttemptSummaryCard({
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
-                className="text-[10px] font-bold bg-indigo-50/70 text-indigo-700 border-indigo-200/80 py-0"
+                className={`text-[10px] font-bold py-0 ${
+                  isContest
+                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                    : 'bg-indigo-50/70 text-indigo-700 border-indigo-200/80'
+                }`}
               >
-                {item.test_title}
+                {isContest ? 'Contest' : item.test_title}
               </Badge>
               <Badge
                 variant="outline"
