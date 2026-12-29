@@ -1,5 +1,6 @@
 import {
     AttemptSortBy,
+    AttemptType,
     SubmissionType,
     AnswerEvaluation,
   } from '@/config/enums';
@@ -20,7 +21,9 @@ import {
   // ==========================================
   
   export interface GetAttemptHistoryQueryParams {
+    type?: AttemptType;
     test_id?: string;
+    contest_id?: string;
     testset_id?: string;
     orgId?: string;
     sort_by?: AttemptSortBy;
@@ -32,7 +35,8 @@ import {
     attemptId: string;
     userId: string;
     studentName: string;
-    testId: string;
+    testId: string | null;
+    contestId: string | null;
     testName: string;
     setId: string;
     setName: string;
@@ -74,7 +78,8 @@ import {
   
   export interface GetAttemptDetailsResponse {
     attempt_id: string;
-    test_id: string;
+    test_id: string | null;
+    contest_id: string | null;
     test_name: string;
     set_id: string;
     set_name: string;
