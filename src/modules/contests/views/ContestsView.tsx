@@ -46,6 +46,8 @@ import {
 import { ContestStatus, UserRole, type UserRoleType } from '@/config/enums'
 import { useContestList, useContestDetail } from '../api/useContestQueries'
 import { useContestMutations } from '../api/useContestMutations'
+import { useAttemptMutations } from '../../tests/api/useAttemptMutations'
+import TestRunnerView from '../../tests/views/TestRunnerView'
 import type {
   AllowedPlanSummary,
   ContestDetails,
@@ -147,6 +149,11 @@ export default function ContestsView({
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [cancellingContest, setCancellingContest] =
     useState<ContestListItem | null>(null)
+  const [sessionData, setSessionData] = useState<{
+    attemptId: string
+    contest: ContestDetails
+    resData: any
+  } | null>(null)
 
   const statusParam = useMemo(
     () =>
@@ -167,6 +174,7 @@ export default function ContestsView({
   )
 
   const { createContest, updateContest, deleteContest } = useContestMutations()
+  const { startContestAttempt } = useAttemptMutations()
 
   const handleOpenCreate = () => {
     setEditingContestId(null)
@@ -203,6 +211,46 @@ export default function ContestsView({
     })
   }
 
+  const handleStartContest = (contest: ContestDetails) => {
+    startContestAttempt.mutate(
+      { contest_id: contest.contest_id },
+      {
+        onSuccess: (res) => {
+          onStartContest?.(contest)
+          setSessionData({
+            attemptId: res.data.attempt_id,
+            contest,
+            resData: res.data,
+          })
+        },
+      }
+    )
+  }
+
+  if (isStudent && sessionData) {
+    const { attemptId, contest, resData } = sessionData
+    const details = resData.testsetDetails || contest.set
+
+    return (
+      <TestRunnerView
+        attemptId={attemptId}
+        questions={details?.questions || contest.set.questions || []}
+        timerMinutes={resData.timer_minutes || details?.timer_minutes}
+        endTime={contest.end_time}
+        testName="Contest"
+        setName={details?.name || contest.set.name}
+        positiveMarks={details?.positive_marking_value}
+        isNegativeMarking={details?.is_negative_marking}
+        negativeMarks={details?.negative_score_value}
+        exitLabel="Back to Contests"
+        onExit={() => {
+          setSessionData(null)
+          setSelectedContestId(null)
+        }}
+      />
+    )
+  }
+
   return (
     <>
       {selectedContestId ? (
@@ -217,7 +265,7 @@ export default function ContestsView({
             isOrgAuthor={isOrgAuthor}
             onBack={() => setSelectedContestId(null)}
             onEdit={(c) => handleOpenEdit(c.contest_id)}
-            onStartContest={onStartContest}
+            onStartContest={handleStartContest}
           />
         )
       ) : (
