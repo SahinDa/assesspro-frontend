@@ -133,7 +133,14 @@ export default function ContestDetailsView({
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge
             variant="outline"
-            className={`text-[10px] font-semibold ${timeMeta.className}`} > {timeMeta.label} </Badge> {!isStudent && ( <Badge variant="outline" className={`text-[10px] font-semibold ${statusMeta.className}`}
+            className={`text-[10px] font-semibold ${timeMeta.className}`}
+          >
+            {timeMeta.label}
+          </Badge>
+          {!isStudent && (
+            <Badge
+              variant="outline"
+              className={`text-[10px] font-semibold ${statusMeta.className}`}
             >
               {statusMeta.label}
             </Badge>
@@ -150,7 +157,60 @@ export default function ContestDetailsView({
               <Badge
                 key={plan.plan_id}
                 variant="outline"
-                className={`text-[10px] font-semibold gap-1 ${ plan.is_active ? 'bg-white text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-500 border-slate-300 line-through' }`} > <Lock className="h-3 w-3" /> {plan.name} {!plan.is_active && ' (Retired)'} </Badge> )) )} </div> </div>  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5"> <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1"> <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium"> <Clock className="h-3.5 w-3.5 text-indigo-500" /> <span>Duration</span> </div> <p className="text-base font-bold text-slate-900"> {contest.set.timer_minutes} Mins </p> </div>  <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1"> <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium"> <HelpCircle className="h-3.5 w-3.5 text-sky-500" /> <span>Total Questions</span> </div> <p className="text-base font-bold text-slate-900"> {contest.set.total_questions} Questions </p> </div>  <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1"> <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium"> <Award className="h-3.5 w-3.5 text-emerald-500" /> <span>Marking Scheme</span> </div> <p className="text-base font-bold text-emerald-600"> +{contest.set.positive_marking_value} Marks </p> </div>  <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1"> <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium"> <Award className="h-3.5 w-3.5 text-rose-500" /> <span>Negative Penalty</span> </div> <p className="text-base font-bold text-rose-600"> {contest.set.is_negative_marking ? `-${contest.set.negative_score_value} Marks`
+                className={`text-[10px] font-semibold gap-1 ${
+                  plan.is_active
+                    ? 'bg-white text-indigo-700 border-indigo-200'
+                    : 'bg-slate-100 text-slate-500 border-slate-300 line-through'
+                }`}
+              >
+                <Lock className="h-3 w-3" />
+                {plan.name}
+                {!plan.is_active && ' (Retired)'}
+              </Badge>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
+            <Clock className="h-3.5 w-3.5 text-indigo-500" />
+            <span>Duration</span>
+          </div>
+          <p className="text-base font-bold text-slate-900">
+            {contest.set.timer_minutes} Mins
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
+            <HelpCircle className="h-3.5 w-3.5 text-sky-500" />
+            <span>Total Questions</span>
+          </div>
+          <p className="text-base font-bold text-slate-900">
+            {contest.set.total_questions} Questions
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
+            <Award className="h-3.5 w-3.5 text-emerald-500" />
+            <span>Marking Scheme</span>
+          </div>
+          <p className="text-base font-bold text-emerald-600">
+            +{contest.set.positive_marking_value} Marks
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
+            <Award className="h-3.5 w-3.5 text-rose-500" />
+            <span>Negative Penalty</span>
+          </div>
+          <p className="text-base font-bold text-rose-600">
+            {contest.set.is_negative_marking
+              ? `-${contest.set.negative_score_value} Marks`
               : 'Disabled'}
           </p>
         </div>
@@ -165,97 +225,97 @@ export default function ContestDetailsView({
         </div>
       )}
 
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm font-bold text-slate-900">Question Catalog</h3>
-          <Badge
-            variant="outline"
-            className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-100"
-          >
-            {questions.length} / {contest.set.total_questions} Ready
-          </Badge>
-        </div>
-
-        {questions.length === 0 ? (
-          <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 bg-white space-y-3">
-            <div className="h-12 w-12 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-              <FileQuestion className="h-6 w-6" />
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-xs font-bold text-slate-800">
-                No Questions Configured
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {isStudent
-                  ? 'Questions will appear here when the contest goes live.'
-                  : 'Edit this contest to add questions before publishing.'}
-              </p>
-            </div>
+      {!isStudent && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900">Question Catalog</h3>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border-indigo-100"
+            >
+              {questions.length} / {contest.set.total_questions} Ready
+            </Badge>
           </div>
-        ) : (
-          <div className="space-y-3">
-            {questions.map((q, idx) => (
-              <Card
-                key={q.question_id}
-                className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs"
-              >
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-0.5">
-                      Q{idx + 1}
-                    </span>
-                    {showAnswers && q.correct_answer !== undefined && (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border-emerald-200"
-                      >
-                        Correct: Option {ENUM_TO_LETTER[q.correct_answer] ?? 'N/A'}
-                      </Badge>
-                    )}
-                  </div>
 
-                  <p className="text-xs font-semibold text-slate-900 leading-relaxed">
-                    {q.question_text}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    {[
-                      { key: 'A', text: q.option_a, enumVal: CorrectAnswer.A },
-                      { key: 'B', text: q.option_b, enumVal: CorrectAnswer.B },
-                      { key: 'C', text: q.option_c, enumVal: CorrectAnswer.C },
-                      { key: 'D', text: q.option_d, enumVal: CorrectAnswer.D },
-                    ].map((opt) => {
-                      const isCorrect =
-                        showAnswers && q.correct_answer === opt.enumVal
-                      return (
-                        <div
-                          key={opt.key}
-                          className={`flex items-center gap-2 p-2 rounded-xl text-xs border ${
-                            isCorrect
-                              ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900 font-semibold'
-                              : 'bg-slate-50/60 border-slate-200 text-slate-700'
-                          }`}
+          {questions.length === 0 ? (
+            <div className="text-center py-12 rounded-2xl border border-dashed border-slate-200 bg-white space-y-3">
+              <div className="h-12 w-12 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+                <FileQuestion className="h-6 w-6" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-slate-800">
+                  No Questions Configured
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Edit this contest to add questions before publishing.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {questions.map((q, idx) => (
+                <Card
+                  key={q.question_id}
+                  className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs"
+                >
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-0.5">
+                        Q{idx + 1}
+                      </span>
+                      {showAnswers && q.correct_answer !== undefined && (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border-emerald-200"
                         >
-                          <span
-                            className={`h-5 w-5 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                          Correct: Option {ENUM_TO_LETTER[q.correct_answer] ?? 'N/A'}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <p className="text-xs font-semibold text-slate-900 leading-relaxed">
+                      {q.question_text}
+                    </p>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      {[
+                        { key: 'A', text: q.option_a, enumVal: CorrectAnswer.A },
+                        { key: 'B', text: q.option_b, enumVal: CorrectAnswer.B },
+                        { key: 'C', text: q.option_c, enumVal: CorrectAnswer.C },
+                        { key: 'D', text: q.option_d, enumVal: CorrectAnswer.D },
+                      ].map((opt) => {
+                        const isCorrect =
+                          showAnswers && q.correct_answer === opt.enumVal
+                        return (
+                          <div
+                            key={opt.key}
+                            className={`flex items-center gap-2 p-2 rounded-xl text-xs border ${
                               isCorrect
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-200 text-slate-600'
+                                ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900 font-semibold'
+                                : 'bg-slate-50/60 border-slate-200 text-slate-700'
                             }`}
                           >
-                            {opt.key}
-                          </span>
-                          <span className="truncate">{opt.text}</span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+                            <span
+                              className={`h-5 w-5 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                isCorrect
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {opt.key}
+                            </span>
+                            <span className="truncate">{opt.text}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
