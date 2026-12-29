@@ -56,6 +56,7 @@ export interface TestRunnerProps {
   testName?: string
   setName?: string
   timerMinutes?: number
+  endTime?: string
   positiveMarks?: number
   negativeMarks?: number
   isNegativeMarking?: boolean
@@ -108,6 +109,7 @@ export default function TestRunnerView({
   testName = 'Algorithms & Data Structures',
   setName = 'Set 1 - Core Fundamentals',
   timerMinutes = 30,
+  endTime,
   positiveMarks = 1,
   negativeMarks = 0,
   isNegativeMarking = false,
@@ -141,7 +143,7 @@ export default function TestRunnerView({
   const [submissionResult, setSubmissionResult] = useState<SubmitAttemptResponse | null>(null)
   
   // Timer & Screen
-  const [secondsRemaining, setSecondsRemaining] = useState(timerMinutes * 60)
+ // const [secondsRemaining, setSecondsRemaining] = useState(timerMinutes * 60)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [fullscreenRequiredPrompt, setFullscreenRequiredPrompt] = useState(false)
 
@@ -152,12 +154,27 @@ export default function TestRunnerView({
   const [showSubmitModal, setShowSubmitModal] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
 
-  const totalSecondsRef = useRef(timerMinutes * 60)
   const hasInitializedFullscreen = useRef(false)
 
   const answersRef = useRef<Record<string, number>>(answers)
   const savedAnswersRef = useRef<Record<string, number>>({})
   const autoSaveTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Timer & Screen (cap at endTime when provided for contests)
+  const initialSecondsRef = useRef<number | null>(null)
+  if (initialSecondsRef.current === null) {
+    const fullDuration = timerMinutes * 60
+    if (endTime) {
+      const remaining = Math.floor((new Date(endTime).getTime() - Date.now()) / 1000)
+      initialSecondsRef.current = Math.max(0, Math.min(fullDuration, remaining))
+    } else {
+      initialSecondsRef.current = fullDuration
+    }
+  }
+
+  const [secondsRemaining, setSecondsRemaining] = useState(initialSecondsRef.current)
+
+  const totalSecondsRef = useRef(initialSecondsRef.current)
 
   useEffect(() => {
     answersRef.current = answers
