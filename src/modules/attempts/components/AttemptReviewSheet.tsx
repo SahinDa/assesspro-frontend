@@ -114,7 +114,9 @@ export default function AttemptReviewSheet({
                 </Badge>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">{attempt.test_title}</p>
+            {attempt.test_title !== attempt.set_name && (
+              <p className="text-[11px] text-slate-500">{attempt.test_title}</p>
+            )}
           </div>
         </div>
 
